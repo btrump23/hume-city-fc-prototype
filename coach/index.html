@@ -1185,6 +1185,11 @@ body.coach.theme-dark .att-cell { color: #F3F3F3; }
 .field-wide { grid-column: 1 / -1; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.4rem 1rem; }
 @media print { .no-print, .edit-bar { display: none !important; } }
+/* ==== Dark theme: coach to-do panel ==== */
+body.coach.theme-dark .todo-panel { background: var(--white); color: var(--ink); border-color: var(--line); border-left-color: var(--red); }
+body.coach.theme-dark .todo-panel summary { color: var(--ink); }
+body.coach.theme-dark .todo-text, body.coach.theme-dark .todo-who, body.coach.theme-dark .todo-add select, body.coach.theme-dark .todo-add input { background: #111; color: var(--ink); border-color: var(--line); }
+body.coach.theme-dark .todo-alert { background: var(--warn-bg); color: var(--ink); }
   </style>
 </head>
 <body class="coach">
@@ -3909,7 +3914,7 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
       bindDaveLogin();
       return;
     }
-    document.body.className=document.body.classList.contains("theme-dark")||document.body.classList.contains("dave-locked")?"coach theme-dark":"coach";
+    document.body.className="coach theme-dark";
     var view={ roster:viewRoster, tracking:viewTracking, fees:viewFeesUniform, duties:viewDuties, campaign:viewCampaign, winpct:viewWinPct, goals:viewGoals, subs:viewSubs, training:viewTraining, assessment:viewAssessment, fitness:viewFitness, tasks:viewTasks, medical:viewMedical, matches:viewMatches, fixtures:viewFixtures, sessions:viewSessions, equipment:viewEquipment, comms:viewComms, reports:viewReports, settings:viewSettings }[state.tab]||viewRoster;
     if(state.profileId) view=viewProfile;
     document.getElementById("app").innerHTML=shell(view());

@@ -1850,7 +1850,7 @@
       bindDaveLogin();
       return;
     }
-    document.body.className=document.body.classList.contains("theme-dark")||document.body.classList.contains("dave-locked")?"coach theme-dark":"coach";
+    document.body.className="coach theme-dark";
     var view={ roster:viewRoster, tracking:viewTracking, fees:viewFeesUniform, duties:viewDuties, campaign:viewCampaign, winpct:viewWinPct, goals:viewGoals, subs:viewSubs, training:viewTraining, assessment:viewAssessment, fitness:viewFitness, tasks:viewTasks, medical:viewMedical, matches:viewMatches, fixtures:viewFixtures, sessions:viewSessions, equipment:viewEquipment, comms:viewComms, reports:viewReports, settings:viewSettings }[state.tab]||viewRoster;
     if(state.profileId) view=viewProfile;
     document.getElementById("app").innerHTML=shell(view());
