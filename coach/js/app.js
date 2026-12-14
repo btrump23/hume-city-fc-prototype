@@ -1855,6 +1855,7 @@
     if(state.profileId) view=viewProfile;
     document.getElementById("app").innerHTML=shell(view());
     bind();
+    (function(){ var tb=document.querySelector(".tabbar"); var on=tb&&tb.querySelector(".is-active"); if(tb&&on&&tb.scrollWidth>tb.clientWidth+2){ var a=on.offsetLeft-tb.offsetLeft; if(a<tb.scrollLeft||a+on.offsetWidth>tb.scrollLeft+tb.clientWidth){ tb.scrollLeft=Math.max(0,a-(tb.clientWidth-on.offsetWidth)/2); } } })();
   }
 
   function importRosterFile(file){

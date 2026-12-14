@@ -5,7 +5,14 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HCFC Coach">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Coach Dashboard (prototype) — Hume City FC Girls</title>
   <meta name="description" content="Prototype coach dashboard for the Hume City FC Girls Program. Sample data only.">
   <meta name="robots" content="noindex, nofollow">
@@ -1190,6 +1197,64 @@ body.coach.theme-dark .todo-panel { background: var(--white); color: var(--ink);
 body.coach.theme-dark .todo-panel summary { color: var(--ink); }
 body.coach.theme-dark .todo-text, body.coach.theme-dark .todo-who, body.coach.theme-dark .todo-add select, body.coach.theme-dark .todo-add input { background: #111; color: var(--ink); border-color: var(--line); }
 body.coach.theme-dark .todo-alert { background: var(--warn-bg); color: var(--ink); }
+/* ==== Phone / installable-app layout (added for the phone app) ==== */
+html { -webkit-text-size-adjust: 100%; }
+body.coach { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.draft-banner { padding-top: calc(0.35rem + env(safe-area-inset-top, 0px)); }
+.coach-foot { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+.table-wrap { -webkit-overflow-scrolling: touch; max-width: 100%; }
+img, svg, video { max-width: 100%; }
+
+@media (max-width: 720px) {
+  /* header: compact, switchers side by side */
+  .coach-top-inner { padding: 0.5rem 0 0.3rem; gap: 0.4rem; align-items: center; }
+  .brand img { width: 28px; height: auto; }
+  .brand-name { font-size: 1.05rem; }
+  .brand-tag { font-size: 0.72rem; }
+  .header-switches { display: flex; flex-wrap: wrap; gap: 0.35rem 0.45rem; align-items: center; width: 100%; margin-left: 0; justify-content: flex-start; }
+  .header-switches .coach-avatar { display: none; }
+  .header-switches .team-switch { flex: 1 1 100%; width: 100%; min-width: 0; display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; white-space: nowrap; }
+  .header-switches .team-switch select { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; font-size: 16px; padding: 0.35rem 0.5rem; min-height: 40px; }
+  .header-switches > a.home-link, .header-switches > button { flex: 1 1 40%; min-height: 40px; justify-content: center; }
+  body.coach .built-by--header { width: auto; flex: 1 1 40%; padding: 0.2rem 0.5rem; }
+  .scope-note { font-size: 0.75rem; }
+
+  /* tabs: one horizontally scrollable row */
+  .tabbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0.3rem; padding: 0.35rem 0; scroll-padding: 0 1rem; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar .tab-break { display: none; }
+  .tabbar button { flex: 0 0 auto; white-space: nowrap; min-height: 40px; font-size: 0.85rem; padding: 0.4rem 0.75rem; }
+
+  /* content */
+  .coach-main .wrap-wide, .coach-main { min-width: 0; }
+  .page-head h1 { font-size: 1.6rem; }
+  .page-head .toolbar .btn, .toolbar .btn { min-height: 42px; }
+  .btn { min-height: 40px; }
+  .edit-bar { padding: 0.6rem 0.7rem; }
+  .edit-bar .toolbar { flex-direction: row; flex-wrap: wrap; }
+  .edit-bar .toolbar .btn { flex: 1 1 auto; }
+  .filters { gap: 0.4rem; }
+  .filters label { flex: 1 1 100%; display: flex; align-items: center; gap: 0.4rem; }
+  .filters select, .filters input { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+
+  /* forms: 16px stops iPhone zooming in when a field is tapped */
+  input, select, textarea { font-size: 16px; }
+  .form input, .form select, .form textarea, .field input, .field select, .field textarea { min-height: 42px; max-width: 100%; }
+  .grid-2 { grid-template-columns: 1fr; }
+
+  /* modals: full-width sheet that fits the screen and scrolls inside */
+  .modal-back { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
+  .modal { width: 100%; max-height: calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 0.9rem; border-radius: 14px; }
+  .modal .toolbar { flex-direction: row; flex-wrap: wrap; }
+  .modal .toolbar .btn { flex: 1 1 auto; }
+
+  /* tables scroll inside their own box */
+  .table-wrap { overflow-x: auto; }
+  .plan-cols { grid-template-columns: 1fr; }
+  .plan-cols, .plan-col, .card { min-width: 0; }
+  .campaign-meta { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
   </style>
 </head>
 <body class="coach">
@@ -3919,6 +3984,7 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
     if(state.profileId) view=viewProfile;
     document.getElementById("app").innerHTML=shell(view());
     bind();
+    (function(){ var tb=document.querySelector(".tabbar"); var on=tb&&tb.querySelector(".is-active"); if(tb&&on&&tb.scrollWidth>tb.clientWidth+2){ var a=on.offsetLeft-tb.offsetLeft; if(a<tb.scrollLeft||a+on.offsetWidth>tb.scrollLeft+tb.clientWidth){ tb.scrollLeft=Math.max(0,a-(tb.clientWidth-on.offsetWidth)/2); } } })();
   }
 
   function importRosterFile(file){
@@ -4743,5 +4809,10 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
 })();
 
   </script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
+}
+</script>
 </body>
 </html>
