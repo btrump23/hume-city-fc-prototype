@@ -563,6 +563,38 @@
   }
 
 
+  // Fitness / ball-skill results and report cards that come out of the encrypted vault (real data, copied from the printed report cards).
+  // Records are flagged vault:true so they are never written to the browser's plain-text storage; any record a coach edits loses the flag and is kept.
+  function mergeDaveFitness(data) {
+    var F = (typeof window !== "undefined" && window.HCFC_DAVE_U12 && window.HCFC_DAVE_U12.fitness) ? window.HCFC_DAVE_U12.fitness : null;
+    if (!F || !data) return;
+    function cp(o) { var c = JSON.parse(JSON.stringify(o)); c.vault = true; return c; }
+    function idx(arr, fn) { var i = -1; arr.forEach(function (x, k) { if (i < 0 && fn(x)) i = k; }); return i; }
+    function cardBlank(x) {
+      if (!x) return true;
+      if (x.notes) return false;
+      var cr = x.criteria || {};
+      return !Object.keys(cr).some(function (k) { return cr[k] && cr[k].feedback; });
+    }
+    data.tests = data.tests || [];
+    data.testResults = data.testResults || [];
+    data.reportCards = data.reportCards || [];
+    (F.tests || []).forEach(function (t) {
+      var i = idx(data.tests, function (x) { return x.id === t.id; });
+      if (i < 0) data.tests.push(cp(t)); else if (data.tests[i].vault) data.tests[i] = cp(t);
+    });
+    (F.results || []).forEach(function (r) {
+      var i = idx(data.testResults, function (x) { return x.playerId === r.playerId && x.periodId === r.periodId && x.testId === r.testId; });
+      if (i < 0) data.testResults.push(cp(r));
+      else { var x = data.testResults[i]; if (x.vault || x.value === "" || x.value == null) data.testResults[i] = cp(r); }
+    });
+    (F.reportCards || []).forEach(function (c) {
+      var i = idx(data.reportCards, function (x) { return x.playerId === c.playerId && x.periodId === c.periodId; });
+      var rec = cp(c); rec.id = "rc-" + c.playerId + "-" + c.periodId;
+      if (i < 0) data.reportCards.push(rec);
+      else if (data.reportCards[i].vault || cardBlank(data.reportCards[i])) data.reportCards[i] = rec;
+    });
+  }
   function applyDaveU12(data) {
     var dave = (typeof window !== "undefined" && window.HCFC_DAVE_U12) ? window.HCFC_DAVE_U12 : null;
     if (!dave || !data) return data;
@@ -582,6 +614,7 @@
         data.attendance.push({ sessionId: sid, playerId: row.playerId, present: m.code === "Y", code: m.code });
       });
     });
+    mergeDaveFitness(data);
     data.matchStats = (data.matchStats || []).filter(function (st) {
       return String(st.matchId || "").indexOf("m-u14d-") !== 0;
     }).concat(dave.storeMatchStats || []);
@@ -790,6 +823,9 @@
       copy.teamCaptains = tc;
     }
     copy.potmMonths = (data.potmMonths || []).filter(keepT);
+    if (data.tests) copy.tests = data.tests.filter(function (x) { return !x.vault; });
+    if (data.testResults) copy.testResults = data.testResults.filter(function (x) { return !x.vault; });
+    if (data.reportCards) copy.reportCards = data.reportCards.filter(function (x) { return !x.vault; });
     return copy;
   }
   function save(data) {

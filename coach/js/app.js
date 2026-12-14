@@ -657,7 +657,11 @@
     return (db.periods||[]).slice().sort(function(a,b){ return String(a.start).localeCompare(String(b.start)); });
   }
   function periodById(id){ return (db.periods||[]).filter(function(p){ return p.id===id; })[0]; }
-  function testsList(){ return db.tests||[]; }
+  function testsList(){
+    var all=db.tests||[], tid=teamId();
+    var own=all.filter(function(t){ return t.teamId===tid; });
+    return own.length?own:all.filter(function(t){ return !t.teamId; });
+  }
   function testById(id){ return testsList().filter(function(t){ return t.id===id; })[0]; }
   function testResult(playerId, periodId, testId){
     return (db.testResults||[]).filter(function(r){ return r.playerId===playerId && r.periodId===periodId && r.testId===testId; })[0];
@@ -666,6 +670,12 @@
     if(!db.testResults) db.testResults=[];
     var cur=testResult(playerId, periodId, testId);
     if(!cur){ cur={ playerId:playerId, periodId:periodId, testId:testId, value:"", carriedForward:false }; db.testResults.push(cur); }
+    if(Object.prototype.hasOwnProperty.call(fields,"value") && String(fields.value)!==String(cur.value)){
+      delete cur.rank;
+      var tt=testById(testId), cardX=reportCardRec(playerId, periodId);
+      if(tt && cardX && cardX.criteria){ var gk=tt.group==="ball"?"ballSkills":"fitness"; if(cardX.criteria[gk]) delete cardX.criteria[gk].rank; }
+    }
+    delete cur.vault;
     Object.keys(fields).forEach(function(k){ cur[k]=fields[k]; });
     return cur;
   }
@@ -730,6 +740,7 @@
         for(var k=i;k<j;k++) map[rows[k].id]=rank;
         i=j;
       }
+      players.forEach(function(p){ var rr=testResult(p.id,periodId,t.id); if(rr && rr.rank!=null && rr.rank!=="" && !isNaN(Number(rr.rank))) map[p.id]=Number(rr.rank); });
       perTest[t.id]=map;
     });
     function overall(group){
@@ -751,7 +762,14 @@
       }
       return map;
     }
-    return { perTest:perTest, overall:overall(null), fitness:overall("fitness"), ball:overall("ball") };
+    var res={ perTest:perTest, overall:overall(null), fitness:overall("fitness"), ball:overall("ball") };
+    players.forEach(function(p){
+      var rc=reportCardRec(p.id,periodId), cr=(rc&&rc.criteria)||{}, st=false;
+      if(cr.fitness && cr.fitness.rank!=null && cr.fitness.rank!=="" && !isNaN(Number(cr.fitness.rank))){ res.fitness[p.id]=Number(cr.fitness.rank); st=true; }
+      if(cr.ballSkills && cr.ballSkills.rank!=null && cr.ballSkills.rank!=="" && !isNaN(Number(cr.ballSkills.rank))){ res.ball[p.id]=Number(cr.ballSkills.rank); st=true; }
+      if(st) delete res.overall[p.id];
+    });
+    return res;
   }
   function rankDelta(curr, prev){
     if(curr==null||prev==null) return "";
@@ -793,7 +811,8 @@
   function rankCellHtml(rank, prevRank, rec){
     var cf=rec&&rec.carriedForward?' <span class="badge" title="Carried forward from the previous period">CF</span>':"";
     var tip=rec&&rec.value!==""&&rec.value!=null?' title="Result: '+esc(rec.value)+'"':"";
-    return "<span"+tip+">"+(rank?esc(nth(rank)):"—")+rankDelta(rank,prevRank)+cf+"</span>";
+    var vis=(isDaveTeam() && rec && rec.value!=="" && rec.value!=null)?'<strong class="rc-val">'+esc(rec.value)+'</strong> · ':"";
+    return "<span"+tip+">"+vis+(rank?esc(nth(rank)):"—")+rankDelta(rank,prevRank)+cf+"</span>";
   }
 
   function viewAssessment(){
@@ -821,7 +840,7 @@
       '<button class="btn btn-outline btn-small" data-act="print-team-fitness">Print team fitness report</button>'+
       '<button class="btn btn-ghost btn-small" data-act="mailto-team-fitness">Email draft (whole team)</button>';
     var body=view==="entry"?viewAssessEntry(shown,periods,pid):view==="card"?viewAssessCard(pid):viewAssessGrid(players,periods,shown);
-    return pageHead("Fitness tests & assessment","Quarterly battery, squad rankings and report cards. Sample data only. Green ▲ improved, red ▼ dropped.", actions)+
+    return pageHead("Fitness tests & assessment",(isDaveTeam()?"Quarterly battery, squad rankings and report cards. Each cell shows the result, then the ranking. Results are real, copied from the printed report cards, and only for players whose cards have been supplied. Green ▲ improved, red ▼ dropped.":"Quarterly battery, squad rankings and report cards. Sample data only. Green ▲ improved, red ▼ dropped."), actions)+
       tabs+body+
       '<p class="help">CF = result carried forward from the previous period (for example if a player was injured). Rankings are calculated within this team only. This is a prototype, not official club records.</p>';
   }
@@ -848,9 +867,9 @@
     }
     var blocks=shown.map(function(p){
       var body=row("Overall","overall",null,null,p)+
-        row("Fitness (7 tests)","group",null,"fitness",p)+
+        row(isDaveTeam()?"Fitness":"Fitness (7 tests)","group",null,"fitness",p)+
         tests.filter(function(t){ return t.group==="fitness"; }).map(function(t){ return row(esc(t.name)+(t.unit?" ("+esc(t.unit)+")":""),"test",t.id,null,p); }).join("")+
-        row("Ball skills (4 tests)","group",null,"ball",p)+
+        row(isDaveTeam()?"Ball skills":"Ball skills (4 tests)","group",null,"ball",p)+
         tests.filter(function(t){ return t.group==="ball"; }).map(function(t){ return row(esc(t.name)+(t.unit?" ("+esc(t.unit)+")":""),"test",t.id,null,p); }).join("");
       return '<h3 class="rc-player-head">'+esc(p.name)+"</h3>"+
         '<div class="table-wrap"><table class="data assess-grid"><thead><tr><th>Test / ranking</th>'+heads+"</tr></thead><tbody>"+body+"</tbody></table></div>";
@@ -921,7 +940,8 @@
       var item=(rec.criteria&&rec.criteria[c.key])||{status:"ON TRACK",feedback:""};
       var status=editable?'<select data-act="rc-crit" data-k="status" data-ck="'+c.key+'" data-pid="'+player.id+'" data-per="'+per.id+'">'+statusOptions(item.status)+"</select>":'<strong class="rc-status">'+esc(item.status||"")+"</strong>";
       var fb=editable?'<textarea data-act="rc-crit" data-k="feedback" data-ck="'+c.key+'" data-pid="'+player.id+'" data-per="'+per.id+'" rows="3">'+esc(item.feedback||"")+"</textarea>":esc(item.feedback||"");
-      return "<tr><td><strong>"+c.title+"</strong><br><span class=\"help\">"+c.measure+"</span></td><td>"+status+"</td><td>"+c.metrics+"</td><td>"+fb+"</td></tr>";
+      var metr=c.metrics; if(c.key==="attendance" && item.reported) metr=esc(item.reported).replace(" | ","<br>")+'<br><span class="help">as printed on the card</span>';
+      return "<tr><td><strong>"+c.title+"</strong><br><span class=\"help\">"+c.measure+"</span></td><td>"+status+"</td><td>"+metr+"</td><td>"+fb+"</td></tr>";
     }).join("");
     var rating=editable?'<select data-act="rc-rating" data-pid="'+player.id+'" data-per="'+per.id+'">'+statusOptions(rec.overallRating)+"</select>":'<span class="rc-rating">'+esc(rec.overallRating||"")+"</span>";
     var notes=editable?'<textarea data-act="rc-notes" data-pid="'+player.id+'" data-per="'+per.id+'" rows="3">'+esc(rec.notes||"")+"</textarea>":esc(rec.notes||"");
@@ -934,7 +954,7 @@
       '<div><span class="help">Overall Rating</span>'+rating+"</div></div>"+
       '<table class="rc-table"><thead><tr><th>Criteria Reviewed</th><th>Status</th><th>Ranking/Metrics</th><th>Feedback and How could be even better</th></tr></thead><tbody>'+rows+"</tbody></table>"+
       '<div class="rc-notes"><strong>Notes</strong>'+(carried.length && !rec.notes ? '<p class="help">Carried-forward tests: '+esc(carried.join(", "))+"</p>":"")+notes+"</div>"+
-      '<p class="help rc-foot">Prototype sample report card — not an official Hume City FC record. Rankings are within this squad only.</p></div>';
+      '<p class="help rc-foot">'+(rec.vault?"Copied from the Hume City FC report card as printed (scores, rankings, status and feedback). Rankings are as printed on the card.":"Prototype sample report card — not an official Hume City FC record. Rankings are within this squad only.")+'</p></div>';
   }
 
   function fitnessReportText(players, per, comment){
@@ -998,7 +1018,91 @@
     setTimeout(function(){ window.print(); }, 200);
   }
 
+
+  /* ---- Under 14 Girls: real fitness / ball-skill results (from the printed report cards) ---- */
+  function hasResult(r){ return r && r.value!=="" && r.value!=null; }
+  function periodsWithResults(playerIds){
+    var ids={}; playerIds.forEach(function(i){ ids[i]=true; });
+    return periodList().filter(function(per){
+      return (db.testResults||[]).some(function(r){ return r.periodId===per.id && ids[r.playerId] && hasResult(r); });
+    });
+  }
+  function chgMark(ch){
+    if(!ch) return "";
+    if(ch.same) return ' <span class="help">no change</span>';
+    return ' <span class="'+(ch.improved?"up":"down")+'">'+(ch.improved?"▲ better":"▼ worse")+" "+(ch.pct>0?"+":"")+ch.pct+"%</span>";
+  }
+  function viewFitnessDave(){
+    var players=teamPlayers(), tests=testsList();
+    var periods=periodsWithResults(players.map(function(p){ return p.id; }));
+    var maps={}; periods.forEach(function(per){ maps[per.id]=rankMaps(per.id, players); });
+    var have={}; (db.testResults||[]).forEach(function(r){ if(hasResult(r)) have[r.playerId]=true; });
+    var withData=players.filter(function(p){ return have[p.id]; }), without=players.filter(function(p){ return !have[p.id]; });
+    var heads=tests.map(function(t){
+      return "<th>"+esc(t.name)+"<br><span class=\"help\">"+esc(t.unit||"")+" · "+(t.lowerIsBetter?"lower better":"higher better")+(t.target?" · target "+esc(t.target):"")+"</span></th>";
+    }).join("");
+    var rows=players.map(function(p){
+      var cells=tests.map(function(t){
+        var vals=[], first, prevV, last;
+        periods.forEach(function(per){
+          var r=testResult(p.id,per.id,t.id);
+          if(!hasResult(r)) return;
+          var rk=maps[per.id].perTest[t.id]?maps[per.id].perTest[t.id][p.id]:null;
+          vals.push('<div><span class="help">'+esc(per.name.split(" ")[0])+'</span> <strong>'+esc(r.value)+'</strong>'+(rk?' <span class="help">('+esc(nth(rk))+')</span>':"")+(r.carriedForward?' <span class="badge" title="Carried forward from the previous period">CF</span>':"")+"</div>");
+          if(first==null) first=r.value; prevV=last; last=r.value;
+        });
+        if(!vals.length) return "<td>—</td>";
+        return "<td>"+vals.join("")+(vals.length>1?"<div>"+chgMark(changeInfo(prevV,last,t.lowerIsBetter))+"</div>":"")+"</td>";
+      }).join("");
+      return "<tr><td><strong>"+playerLink(p)+"</strong></td>"+cells+"</tr>";
+    }).join("");
+    var note='<p class="note"><strong>Real results, not sample data.</strong> Copied as printed from the Hume City FC report cards (OneDrive, Documents / HumeCityFC). Each cell shows the period, the result, then the squad ranking in brackets. Results are in '+
+      (withData.length?withData.map(function(p){ return esc(p.name); }).join(", "):"no one yet")+". "+
+      (without.length?"<strong>No results supplied yet for:</strong> "+without.map(function(p){ return esc(p.name); }).join(", ")+". ":"")+
+      "Previous (Oct–Dec 2025): no results have been supplied for any player. To add or change results use Assessment → Enter results.</p>";
+    return pageHead("Fitness","Fitness and ball-skill results by player and period. Green ▲ means better in the direction set for that test.")+note+
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Player</th>'+heads+"</tr></thead><tbody>"+(rows||"<tr><td colspan='"+(tests.length+1)+"'>No players.</td></tr>")+"</tbody></table></div>";
+  }
+  function profileFitnessHTML(pl){
+    var tests=testsList(), periods=periodsWithResults([pl.id]);
+    if(!periods.length) return '<p class="profile-empty">No fitness or ball-skill results have been supplied for this player yet.</p>';
+    var heads=periods.map(function(per){ return "<th>"+esc(per.name)+"<br><span class=\"help\">"+esc(periodDateLabel(per))+"</span></th>"; }).join("");
+    var maps={}; periods.forEach(function(per){ maps[per.id]=rankMaps(per.id, teamPlayers()); });
+    function block(group,title){
+      var list=tests.filter(function(t){ return t.group===group; }).filter(function(t){ return periods.some(function(per){ return hasResult(testResult(pl.id,per.id,t.id)); }); });
+      if(!list.length) return "";
+      var gr=periods.map(function(per){ var r=maps[per.id][group==="ball"?"ball":"fitness"][pl.id]; return "<td>"+(r?"Ranked "+esc(nth(r)):"—")+"</td>"; }).join("");
+      var body=list.map(function(t){
+        var first,prevV,last;
+        var cells=periods.map(function(per){
+          var r=testResult(pl.id,per.id,t.id);
+          if(!hasResult(r)) return "<td>—</td>";
+          var rk=maps[per.id].perTest[t.id]?maps[per.id].perTest[t.id][pl.id]:null;
+          prevV=last; last=r.value;
+          return "<td><strong>"+esc(r.value)+"</strong> "+esc(t.unit||"")+(rk?' <span class="help">ranked '+esc(nth(rk))+"</span>":"")+(r.carriedForward?' <span class="badge" title="Carried forward from the previous period (injured)">CF</span>':"")+"</td>";
+        }).join("");
+        var chg=(periods.length>1&&prevV!=null)?chgMark(changeInfo(prevV,last,t.lowerIsBetter)):"";
+        return "<tr><td>"+esc(t.name)+"</td>"+cells+"<td>"+esc(t.target||"")+(t.unit&&t.target&&/^\d+$/.test(String(t.target))?" "+esc(t.unit):"")+"</td><td>"+(chg||"—")+"</td></tr>";
+      }).join("");
+      return '<tr class="rc-group-row"><th>'+title+"</th>"+gr+"<td></td><td></td></tr>"+body;
+    }
+    var table='<div class="table-wrap"><table class="data"><thead><tr><th>Test</th>'+heads+"<th>Target</th><th>Change</th></tr></thead><tbody>"+block("fitness","Fitness")+block("ball","Ball skills")+"</tbody></table></div>";
+    var cards=periods.map(function(per){
+      var rec=reportCardRec(pl.id,per.id); if(!rec) return "";
+      var cr=rec.criteria||{};
+      function line(k,label){ var c=cr[k]; if(!c||(!c.feedback&&!c.status)) return ""; return "<li><strong>"+label+":</strong> "+esc(c.status||"")+(c.reported?" · "+esc(c.reported):"")+(c.rank?" · ranked "+esc(nth(c.rank)):"")+(c.feedback?" — "+esc(c.feedback).replace(/\n/g,"<br>"):"")+"</li>"; }
+      return "<h3>"+esc(per.name)+' report card <span class="help">'+esc(periodDateLabel(per))+" · overall "+esc(rec.overallRating||"")+"</span></h3><ul>"+
+        line("attendance","Attendance")+line("fitness","Fitness")+line("ballSkills","Ball skills")+line("gameDay","Game day impact")+line("attitude","Attitude / behaviour")+line("parents","Parents")+"</ul>"+(rec.notes?'<p class="help">Note on the card: '+esc(rec.notes)+"</p>":"");
+    }).join("");
+    return '<p class="help">Real results, copied as printed from the Hume City FC report cards. Rankings are the squad rankings printed on the cards.</p>'+table+cards;
+  }
+
   function viewFitness(){
+    if(isDaveTeam()) return viewFitnessDave();
+    return viewFitnessSample();
+  }
+
+  function viewFitnessSample(){
     var rows=teamPlayers().map(function(p){
       var cells=db.metrics.map(function(m){
         var first, prev, last;
@@ -1973,7 +2077,7 @@
       var w=window.open("", "_blank");
       if(w){ w.document.write('<pre class="report-pre" style="font-family:Segoe UI,Calibri,Arial,sans-serif;white-space:pre-wrap;padding:24px">'+esc(ft2)+"</pre>"); w.document.close(); w.focus(); w.print(); }
     }
-    else if(act==="add-test"){ if(!db.tests) db.tests=[]; db.tests.push({id:HCFC.uid("ft"),group:"fitness",name:"New test",unit:"",lowerIsBetter:false}); persist(); render(); }
+    else if(act==="add-test"){ if(!db.tests) db.tests=[]; var nt={id:HCFC.uid("ft"),group:"fitness",name:"New test",unit:"",lowerIsBetter:false}; if(db.tests.some(function(x){ return x.teamId===teamId(); })) nt.teamId=teamId(); db.tests.push(nt); persist(); render(); }
     else if(act==="del-test"){ db.tests=(db.tests||[]).filter(function(x){ return x.id!==id; }); persist(); render(); }
     else if(act==="close-modal" || (act==="backdrop" && e.target===btn)) closeModal();
     else if(act==="add-player") playerForm(null);
@@ -2116,15 +2220,15 @@
       persist(); render();
     } else if(act==="rc-rating"){
       var card=ensureReportCard(el.getAttribute("data-pid"), el.getAttribute("data-per"));
-      card.overallRating=el.value; persist();
+      card.overallRating=el.value; delete card.vault; persist();
     } else if(act==="rc-notes"){
       var cardN=ensureReportCard(el.getAttribute("data-pid"), el.getAttribute("data-per"));
-      cardN.notes=el.value; persist();
+      cardN.notes=el.value; delete cardN.vault; persist();
     } else if(act==="rc-crit"){
       var cardC=ensureReportCard(el.getAttribute("data-pid"), el.getAttribute("data-per"));
       var ck=el.getAttribute("data-ck");
       if(!cardC.criteria[ck]) cardC.criteria[ck]={status:"ON TRACK",feedback:""};
-      cardC.criteria[ck][el.getAttribute("data-k")]=el.value; persist();
+      cardC.criteria[ck][el.getAttribute("data-k")]=el.value; delete cardC.vault; persist();
     }
   }
 
@@ -2257,6 +2361,7 @@
     if(dom==="assess"){
       var ids={}; db.players.forEach(function(p){ if(p.teamId===DAVE_TEAM) ids[p.id]=true; });
       ["testResults","reportCards","assessments"].forEach(function(k){ db[k]=(db[k]||[]).filter(function(r){ return !ids[r.playerId]; }); });
+      if(window.HCFC_DAVE_U12 && HCFC.applyDaveU12) HCFC.applyDaveU12(db);
       persist();
     } else {
       HCFC.editsClearDomain(dom);
@@ -2626,7 +2731,8 @@
     return pageHead(esc(pl.name),"Player profile — "+esc(team().name),back)+
       '<div class="profile-head card"><div><span class="help">Player</span><strong>'+esc(pl.name)+'</strong></div><div><span class="help">Team</span><strong>'+esc(team().name)+"</strong></div></div>"+
       '<section class="card profile-section" id="history-dave"><h2>History under Dave’s teams</h2>'+(h1||empty())+"</section>"+
-      '<section class="card profile-section" id="history-career"><h2>Overall career history</h2>'+(h2||empty())+"</section>";
+      '<section class="card profile-section" id="history-career"><h2>Overall career history</h2>'+(h2||empty())+"</section>"+
+      '<section class="card profile-section" id="profile-fitness"><h2>Fitness &amp; ball skills</h2>'+profileFitnessHTML(pl)+"</section>";
   }
   function syncHash(){
     var m=/^#player=(.+)$/.exec(location.hash||"");
