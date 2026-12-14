@@ -481,7 +481,7 @@ body.coach .built-by .built-by-name { font-size: 0.76rem; white-space: normal; l
 body.coach .built-by--header { max-width: 11.5rem; margin-left: auto; align-self: center; }
 body.coach .header-switches .home-link { margin-left: 0.5rem; }
 
-/* Dave U12 sheet-style grids */
+/* Dave Under 14 sheet-style grids */
 .sheet-wrap { max-height: 70vh; }
 table.sheet-grid { font-size: 0.78rem; }
 table.sheet-grid th, table.sheet-grid td { padding: 0.28rem 0.35rem; text-align: center; white-space: nowrap; }
@@ -498,9 +498,9 @@ table.sheet-grid th.holiday, table.sheet-grid td.holiday { background: var(--war
 .role-L { color: #6E4A00; }
 .role-V { color: #7A3E9D; }
 .muted { color: var(--muted); font-weight: 400; font-size: 0.85em; }
-.campaign-summary { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+.campaign-summary { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
 .campaign-summary ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
-.campaign-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin: 0 0 1rem; }
+.campaign-card { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin: 0 0 1rem; }
 .campaign-card h3 { margin: 0 0 0.7rem; font-size: 1.05rem; }
 .campaign-card.is-reset { border-left: 4px solid var(--red); }
 .campaign-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.35rem 1.2rem; }
@@ -515,7 +515,7 @@ table.sheet-grid th.holiday, table.sheet-grid td.holiday { background: var(--war
 .att-pill { display: inline-block; min-width: 1.1rem; text-align: center; font-weight: 700; padding: 0 0.2rem; border-radius: 4px; }
 tr.is-total th, tr.is-total td { font-weight: 700; background: #faf6f6; }
 
-/* Dave U12 encrypted login */
+/* Dave Under 14 encrypted login */
 body.coach.dave-locked { background: #000; }
 body.coach.dave-locked .gate {
   min-height: calc(100vh - 8rem);
@@ -554,3 +554,53 @@ body.coach.dave-locked .gate-error {
 body.coach.dave-locked .gate-note { margin-top: 1rem; font-size: 0.8rem; color:#B8B8B8; }
 body.coach.dave-locked .gate-form .toolbar { justify-content: stretch; }
 body.coach.dave-locked .gate-form .toolbar .btn { width: 100%; }
+
+/* ==== Under 14 Girls: saved edits, sick-call flags, profile pages, season campaign ==== */
+.campaign-summary, .campaign-card { color: var(--ink); }
+.camp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; }
+.camp-card-head h2, .camp-card-head h3 { margin: 0 0 0.5rem; }
+.sort-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-decoration: underline dotted; }
+.sort-btn.is-on { color: var(--red); text-decoration: underline; }
+body.coach.theme-dark .sort-btn.is-on { color: #FF8A9B; }
+.camp-table td a { color: inherit; }
+.edit-bar { border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 10px; padding: 0.7rem 0.9rem; margin: 0 0 1rem; background: var(--white); color: var(--ink); }
+.edit-bar-main { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: center; margin-bottom: 0.5rem; }
+.edit-bar .help { margin: 0.5rem 0 0; }
+.edit-status { font-size: 0.85rem; color: var(--muted); }
+.edit-status.is-saved { color: var(--good); font-weight: 700; }
+.edit-status.is-dirty { color: var(--warn); font-weight: 700; }
+.edit-warn { color: var(--bad); }
+.rule-box { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0 0 0.9rem; background: var(--info-bg); color: var(--ink); }
+.call-time { display: inline-block; font-size: 0.68rem; font-weight: 700; line-height: 1.2; padding: 0.05rem 0.3rem; border-radius: 999px; margin-left: 0.25rem; white-space: nowrap; }
+.call-green { background: #1E8E4E; color: #fff; }
+.call-red { background: #C8102E; color: #fff; }
+.flag-word { font-weight: 700; }
+.flag-green { color: #1E8E4E; }
+.flag-red { color: #C8102E; }
+body.coach.theme-dark .flag-green { color: #3DDC84; }
+body.coach.theme-dark .flag-red { color: #FF6B6B; }
+.att-cell { cursor: pointer; position: relative; }
+.att-cell:hover, .att-cell:focus { outline: 2px solid var(--red); outline-offset: -2px; }
+.cmt-dot { font-size: 0.65rem; margin-left: 0.15rem; opacity: 0.8; }
+.sess-head { cursor: pointer; }
+.note-dot { color: var(--red); font-weight: 700; }
+.cmt-text { white-space: normal; min-width: 16rem; text-align: left; }
+.name-link { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 2px; }
+.name-link:hover { color: var(--red); }
+body.coach.theme-dark .name-link:hover { color: #FF8A9B; }
+.profile-head { display: flex; gap: 2rem; flex-wrap: wrap; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.profile-head > div { display: flex; flex-direction: column; }
+.profile-head strong { font-size: 1.15rem; }
+.profile-section { padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.profile-section h2 { margin-top: 0; }
+.profile-empty { border: 1px dashed var(--line); border-radius: 8px; padding: 1rem; color: var(--muted); margin: 0; }
+.ga-cell { min-width: 6.2rem; }
+.ga-lab { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.7rem; margin: 0 0.1rem; }
+.ga-in { width: 2.9rem; padding: 0.15rem 0.2rem; text-align: center; }
+.ga-score { width: 3.4rem; text-align: center; padding: 0.15rem 0.2rem; }
+body.coach.theme-dark .att-N { background: #2A1736; }
+body.coach.theme-dark .att-cell { color: #F3F3F3; }
+.plain-list { margin: 0.3rem 0 1rem; padding-left: 1.2rem; }
+.field-wide { grid-column: 1 / -1; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.4rem 1rem; }
+@media print { .no-print, .edit-bar { display: none !important; } }

@@ -2,7 +2,7 @@
 (function () {
   var db = HCFC.load();
   var state = { tab: "roster", q: "", tracking: "all", medFlagged: false, toast: "", modal: null, taskSetId: null, assessView: "grid", assessPeriodId: null, assessPlayerId: null };
-  var TABS = [["roster","Roster"],["tracking","Tracking"],["duties","Parents Roles"],["campaign","Season Campaign"],["training","Training Plan"],["assessment","Assessment"],["fitness","Fitness"],["tasks","Tasks"],["medical","Medical"],["fees","Fees & Uniform"],["matches","Matches"],["fixtures","Fixtures"],["sessions","Sessions"],["equipment","Equipment"],["comms","Comms"],["reports","Reports"],["settings","Settings"]];
+  var TABS = [["roster","Player List"],["tracking","Tracking"],["duties","Parents Roles"],["campaign","Season Campaign"],["training","Training Plan"],["assessment","Assessment"],["fitness","Fitness"],["tasks","Tasks"],["medical","Medical"],["fees","Fees & Uniform"],["matches","Matches"],["fixtures","Fixtures"],["sessions","Sessions"],["equipment","Equipment"],["comms","Comms"],["reports","Reports"],["settings","Settings"]];
 
   function crestSrc(){ return window.HCFC_CREST || "../assets/crest.svg"; }
   function tteSrc(){ return window.HCFC_TTE_LOGO || "../assets/tte-mark.png"; }
@@ -132,7 +132,7 @@
 
 
   var DAVE_SESS = "hcfc-dave-vault-v1";
-  var DAVE_TEAM = "t-u12g";
+  var DAVE_TEAM = "t-u14g";
   var DAVE_COACH = "coach-david";
 
   function isDaveArea(){
@@ -173,8 +173,9 @@
     });
   }
   function applyUnlockedDave(payload){
-    window.HCFC_DAVE_U12 = payload;
     try{ sessionStorage.setItem(DAVE_SESS, JSON.stringify(payload)); }catch(e){}
+    applyDaveEdits(payload);
+    window.HCFC_DAVE_U12 = payload;
     if(typeof HCFC.applyDaveU12==="function") HCFC.applyDaveU12(db);
     state.daveError="";
   }
@@ -193,7 +194,7 @@
     try{
       var raw=sessionStorage.getItem(DAVE_SESS);
       if(!raw) return;
-      var payload=JSON.parse(raw);
+      var payload=JSON.parse(HCFC.migrateRaw(raw));
       if(payload && payload.players) applyUnlockedDave(payload);
     }catch(e){}
   }
@@ -207,7 +208,7 @@
     return '<div class="app-shell dave-login">'+
       '<div class="draft-banner"><strong>Temporary prototype — protected area.</strong> <a href="../index.html">Prototype hub</a></div>'+
       '<header class="coach-top"><div class="wrap-wide"><div class="coach-top-inner">'+
-      '<a class="brand" href="../index.html"><img src="'+crestSrc()+'" width="36" height="44" alt="Placeholder crest"><span><span class="brand-name">Coach Dashboard</span><span class="brand-tag">U12 Girls — locked</span></span></a>'+
+      '<a class="brand" href="../index.html"><img src="'+crestSrc()+'" width="36" height="44" alt="Placeholder crest"><span><span class="brand-name">Coach Dashboard</span><span class="brand-tag">Under 14 Girls — locked</span></span></a>'+
       '<div class="header-switches">'+'<a class="btn btn-small home-link" href="../index.html">&larr; Back to Home</a>'+
       (coach?coachAvatar(coach.id,40):"")+'<label class="team-switch">Signed in as coach <select id="coach-switch">'+coachOpts+'</select></label>'+
       '<label class="team-switch">Team <select id="team-switch"'+(teamLocked?" disabled":"")+'>'+opts+'</select></label>'+
@@ -216,7 +217,7 @@
       '<main class="gate" id="main"><div class="gate-card">'+
       '<img class="gate-crest" src="'+crestSrc()+'" width="56" height="68" alt="Placeholder crest">'+
       '<p class="kicker">David Crisp</p>'+
-      "<h1>U12 Girls</h1>"+
+      "<h1>Under 14 Girls</h1>"+
       '<p class="help">This coach area is locked. Enter the username and password to open the team book.</p>'+
       '<form id="dave-login-form" class="form gate-form" autocomplete="off">'+
       '<div class="field"><label for="dave-user">Username</label><input id="dave-user" name="user" type="text" required autofocus autocapitalize="none" autocorrect="off" spellcheck="false"></div>'+
@@ -265,7 +266,7 @@
         '<td><button class="btn btn-ghost btn-small" data-act="edit-player" data-id="'+p.id+'">Edit</button> '+
         '<button class="btn btn-ghost btn-small" data-act="delete-player" data-id="'+p.id+'">Delete</button></td></tr>';
     }).join("");
-    return pageHead("Roster", teamPlayers().length+" sample players",
+    return pageHead("Player List", teamPlayers().length+" sample players",
       '<button class="btn btn-small" data-act="add-player">Add player</button>'+
       '<button class="btn btn-outline btn-small" data-act="export-roster">Export CSV</button>'+
       '<label class="btn btn-outline btn-small">Import CSV<input type="file" accept=".csv,text/csv" hidden id="import-roster"></label>')+
@@ -273,7 +274,7 @@
       '<div class="table-wrap"><table class="data"><thead><tr><th>Player &amp; email</th><th>Parent / guardian contacts</th><th>Last contacted</th><th></th></tr></thead><tbody>'+
       (rows||'<tr><td colspan="4">No players yet.</td></tr>')+'</tbody></table></div>'+
       '<p class="help">Families not contacted in 30+ days are highlighted. All names here are sample data.</p>'+
-      (teamId()==="t-u12g"?'<p class="note">This roster stands in for David Crisp’s shared <strong>2026 U12 Girls</strong> spreadsheet. Every player and family name is invented. Names are invented; kit sizes and role counts follow the shared workbook.</p>':'');
+      (teamId()==="t-u14g"?'<p class="note">This roster stands in for David Crisp’s shared <strong>2026 Under 14 Girls</strong> spreadsheet. Every player and family name is invented. Names are invented; kit sizes and role counts follow the shared workbook.</p>':'');
   }
 
   function playerForm(p){
@@ -515,19 +516,18 @@
       '<div class="plan-review-overall"><label>Did this quarter work? <select class="plan-qoverall" data-q="'+qd.q+'">'+ov+'</select></label>'+
       '<input class="plan-qnote" data-q="'+qd.q+'" value="'+esc(qr.note||"")+'" placeholder="What would you keep or change next quarter?" aria-label="Quarter '+qd.q+' note"></div></article>';
   }
-  function planAgeDefault(){ var id=teamId(); if(id==="t-u9") return "u9"; if(id==="t-u12g") return "u12"; if(id==="t-u14") return "u14"; var n=(team().name||""); if(/U12/.test(n)) return "u12"; if(/9/.test(n)) return "u9"; if(/14/.test(n)) return "u14"; return "both"; }
+  function planAgeDefault(){ var id=teamId(); if(id==="t-u9") return "u9"; if(id==="t-u14g") return "u14"; var n=(team().name||""); if(/9/.test(n)) return "u9"; if(/14/.test(n)) return "u14"; return "both"; }
   function viewTraining(){
     db.trainingDone=db.trainingDone||{}; var done=db.trainingDone[teamId()]||{};
     var age=state.planAge||planAgeDefault();
     var rv=planReview();
     var n=TRAINING_PLAN.filter(function(x){ return done[x.w]; }).length;
-    var sel='<label class="help">Show drills for <select id="plan-age">'+[["both","U9, U12 & U14"],["u9","U9 girls"],["u12","U12 Girls"],["u14","U14s"]].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===age?" selected":"")+">"+o[1]+"</option>"; }).join("")+"</select></label>";
+    var sel='<label class="help">Show drills for <select id="plan-age">'+[["both","U9 & Under 14 Girls"],["u9","U9 girls"],["u14","Under 14 Girls"]].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===age?" selected":"")+">"+o[1]+"</option>"; }).join("")+"</select></label>";
     var rows=TRAINING_PLAN.map(function(x){
       function list(a){ return "<ul>"+a.map(function(i){ return "<li>"+esc(i)+"</li>"; }).join("")+"</ul>"; }
       var drills="";
       if(age==="both"||age==="u9") drills+='<div class="plan-col"><h4>U9 girls</h4>'+list(x.u9)+"</div>";
-      if(age==="both"||age==="u12") drills+='<div class="plan-col"><h4>U12 Girls</h4>'+list(x.u12||x.u14)+"</div>";
-      if(age==="both"||age==="u14") drills+='<div class="plan-col"><h4>U14s</h4>'+list(x.u14)+"</div>";
+      if(age==="both"||age==="u14") drills+='<div class="plan-col"><h4>Under 14 Girls</h4>'+list(x.u14)+"</div>";
       return '<article class="card plan-week'+(done[x.w]?" is-done":"")+'"><div class="plan-head"><span class="plan-wk">Week '+x.w+'</span><h3>'+esc(x.focus)+'</h3><label class="plan-check"><input type="checkbox" class="plan-done" data-week="'+x.w+'"'+(done[x.w]?" checked":"")+"> Done</label></div>"+
         '<p class="help"><strong>Goal:</strong> '+esc(x.goal)+'</p><div class="plan-cols">'+drills+'<div class="plan-col"><h4>Coaching tips</h4>'+list(x.tips)+"</div></div></article>"+(PLAN_QUARTERS.filter(function(q){ return q.to===x.w; }).map(function(q){ return planQuarterCard(q,rv,done); }).join(""));
     }).join("");
@@ -538,7 +538,7 @@
   function isTD(){ var c=currentCoach()||{}; return !!c.canViewAll; }
   function coachName(id){ var c=clubCoaches().filter(function(x){ return x.id===id; })[0]; return c?c.name:"Unassigned"; }
   function todoPanel(){
-    if(!db.coachTodos){ db.coachTodos=[{id:"todo-s1",text:"Upload Week 1 attendance (sample task)",assigneeId:"coach-selena",done:false,doneAt:"",seenByTD:true},{id:"todo-s2",text:"Confirm U12 Girls food, ref and POTM roster for the next 4 weeks (sample task)",assigneeId:"coach-david",done:false,doneAt:"",seenByTD:true}]; persist(); }
+    if(!db.coachTodos){ db.coachTodos=[{id:"todo-s1",text:"Upload Week 1 attendance (sample task)",assigneeId:"coach-selena",done:false,doneAt:"",seenByTD:true},{id:"todo-s2",text:"Confirm Under 14 Girls food, ref and POTM roster for the next 4 weeks (sample task)",assigneeId:"coach-david",done:false,doneAt:"",seenByTD:true}]; persist(); }
     var me=currentCoach()||{}, td=isTD();
     var items=td?db.coachTodos:db.coachTodos.filter(function(t){ return t.assigneeId===me.id; });
     var open=items.filter(function(t){ return !t.done; }).length;
@@ -596,13 +596,13 @@
       var pl=playerById(m.playerId);
       return "<tr><td>"+esc(m.month)+"</td><td>"+esc(pl?pl.name:"—")+"</td><td>"+esc(m.note||"")+"</td></tr>";
     }).join("");
-    var daveNote = teamId()==="t-u12g" ? '<p class="note">This tab follows the way David Crisp organises match days in his <strong>Food, Ref, POTM and Parents Roles</strong> spreadsheet. The U12 Girls duty grid is in the password-protected team book.</p>' : '<p class="note">Showing the parent-role roster for <strong>'+esc(team().name)+'</strong>. Food, referee, Player of the Match (POTM) and captain rotate through the sample families.</p>';
+    var daveNote = teamId()==="t-u14g" ? '<p class="note">This tab follows the way David Crisp organises match days in his <strong>Food, Ref, POTM and Parents Roles</strong> spreadsheet. The Under 14 Girls duty grid is in the password-protected team book.</p>' : '<p class="note">Showing the parent-role roster for <strong>'+esc(team().name)+'</strong>. Food, referee, Player of the Match (POTM) and captain rotate through the sample families.</p>';
     return pageHead("Food, Ref, POTM &amp; Parent Roles","Match-day parent duties: food, referee, Player of the Match, and captains. Sample names only.",
       '<button class="btn btn-small" data-act="duty-autofill">Auto-fill rotation</button>'+
       '<button class="btn btn-outline btn-small" data-act="duty-clear">Clear roster</button>')+
       daveNote+
       (function(){ var c=currentCoach()||{}; return '<p class="help">Managed by <strong>'+esc(c.name||"")+'</strong>'+(c.role?" ("+esc(c.role)+")":"")+'. Each coach has a separate roster for their own team.'+(c.canViewAll?" As Technical Director, Ozzi can switch teams with the Team picker.":"")+"</p>"; })()+
-      (players.length?"":"<p>No players in this team. Add players on the Roster tab first.</p>")+
+      (players.length?"":"<p>No players in this team. Add players on the Player List tab first.</p>")+
       '<div class="card" style="margin-bottom:1rem"><h2>Team captain</h2><div class="grid-2">'+
       '<div class="field"><label>Season captain</label><select data-act="team-captain" data-k="captainId">'+pOpts(tc.captainId)+"</select></div>"+
       '<div class="field"><label>Vice-captain</label><select data-act="team-captain" data-k="viceId">'+pOpts(tc.viceId)+"</select></div></div></div>"+
@@ -623,7 +623,7 @@
     var sampleNote='<p class="note">This view is modelled on David Crisp’s document <strong>Copy of 2026 Season by League Campaign</strong>. When his campaign file is loaded, the League Campaign tab shows the real match-by-match diary with invented names.</p>';
     if(!rec){
       return pageHead("Season Campaign","Season plan by league")+
-        (teamId()==="t-u12g"?sampleNote:'<p class="help">No campaign plan has been added for this team yet.</p>')+
+        (teamId()==="t-u14g"?sampleNote:'<p class="help">No campaign plan has been added for this team yet.</p>')+
         '<p>When a league campaign is added, it will show the season in phases: pre-season, opening rounds, mid-season and a closing or finals block.</p>';
     }
     var phases=(rec.phases||[]).map(function(ph){
@@ -635,7 +635,7 @@
         "</article>";
     }).join("");
     return pageHead("Season Campaign", esc(rec.league||"League campaign"))+
-      (teamId()==="t-u12g"?sampleNote:"")+
+      (teamId()==="t-u14g"?sampleNote:"")+
       '<div class="card" style="margin-bottom:1rem"><h2>'+esc(rec.title)+'</h2>'+
       '<p class="help">Coach: '+esc(rec.coach||currentCoach().name||"")+" · "+esc(team().name)+"</p>"+
       "<p>"+esc(rec.overview||"")+"</p></div>"+
@@ -797,6 +797,10 @@
   }
 
   function viewAssessment(){
+    var base=viewAssessmentBase();
+    return isDaveTeam()?withBar(base,"assess"):base;
+  }
+  function viewAssessmentBase(){
     var players=teamPlayers();
     var periods=periodList();
     var pid=assessPeriodId();
@@ -824,7 +828,7 @@
 
   function viewAssessGrid(players, periods, shown){
     shown=shown||players;
-    if(!players.length) return "<p>No players in this team. Add players on the Roster tab, or sign in as a coach who has a sample squad (Selena for U9 Girls, David Crisp for U12 Girls).</p>";
+    if(!players.length) return "<p>No players in this team. Add players on the Player List tab, or sign in as a coach who has a sample squad (Selena for U9 Girls, David Crisp for Under 14 Girls).</p>";
     var tests=testsList();
     var maps={};
     periods.forEach(function(per){ maps[per.id]=rankMaps(per.id, players); });
@@ -1068,6 +1072,10 @@
   }
 
   function viewMatches(){
+    var base=viewMatchesBase();
+    return isDaveTeam()?withBar(base,"matches"):base;
+  }
+  function viewMatchesBase(){
     var ms=db.matches.filter(function(m){ return m.teamId===teamId(); }).sort(function(a,b){ return a.date<b.date?1:-1; });
     var P=ms.length,W=0,D=0,L=0,GF=0,GA=0;
     ms.forEach(function(m){ if(m.result==="W")W++; else if(m.result==="D")D++; else if(m.result==="L")L++; GF+=Number(m.scoreFor||0); GA+=Number(m.scoreAgainst||0); });
@@ -1103,7 +1111,7 @@
     state.modal="<h2>"+(m.id?"Edit match":"Add match")+"</h2><form id='match-form' class='form'>"+
       '<div class="grid-2"><div class="field"><label>Date</label><input name="date" type="date" value="'+esc(m.date)+'"></div>'+
       '<div class="field"><label>Opponent</label><input name="opponent" value="'+esc(m.opponent)+'" placeholder="Sample opponent name"></div>'+
-      '<div class="field"><label>Home or away</label><select name="homeAway"><option>Home</option><option>Away</option></select></div>'+
+      '<div class="field"><label>Home or away</label><select name="homeAway"><option>Home</option><option>Away</option><option>Neutral</option></select></div>'+
       '<div class="field"><label>Score for</label><input name="scoreFor" type="number" min="0" value="'+esc(m.scoreFor)+'"></div>'+
       '<div class="field"><label>Score against</label><input name="scoreAgainst" type="number" min="0" value="'+esc(m.scoreAgainst)+'"></div>'+
       '<div class="field"><label>Result</label><select name="result"><option>W</option><option>D</option><option>L</option></select></div></div>'+
@@ -1118,7 +1126,7 @@
       if(m.id) db.matches=db.matches.map(function(x){ return x.id===m.id?rec:x; }); else db.matches.push(rec);
       db.matchStats=db.matchStats.filter(function(s){ return s.matchId!==rec.id; });
       teamPlayers().forEach(function(p){ db.matchStats.push({matchId:rec.id,playerId:p.id,goals:Number(f["g-"+p.id].value||0),assists:Number(f["a-"+p.id].value||0),minutes:Number(f["min-"+p.id].value||0)}); });
-      persist(); closeModal(); toast("Match saved.");
+      persist(); afterMatchEdit(); closeModal(); toast("Match saved.");
     });
   }
 
@@ -1633,7 +1641,7 @@
 
 
   function daveNote(){
-    return '<p class="note">Layout and patterns follow David Crisp’s 2026 U12 Girls Google files — the parent-role grid, the shared workbook, and the league campaign diary. This team book is only visible after login and is stored encrypted in this demo.</p>';
+    return '<p class="note">Layout and patterns follow David Crisp’s 2026 Under 14 Girls Google files — the parent-role grid, the shared workbook, and the league campaign diary. This team book is only visible after login and is stored encrypted in this demo.</p>';
   }
   function tabList(){
     var tabs = TABS.slice();
@@ -1680,7 +1688,7 @@
       '<div class="table-wrap sheet-wrap"><table class="data sheet-grid"><thead>'+dateRow+oppRow+haRow+"</thead><tbody>"+body+refRow+"</tbody></table></div>";
   }
 
-  function viewDaveCampaign(){
+  function viewDaveCampaignOld(){
     var d=daveData();
     var header=d.campaignHeader||{};
     var stats=(header.lines||[]).map(function(line){ return '<li>'+esc(line)+"</li>"; }).join("");
@@ -1720,19 +1728,19 @@
 
   function viewWinPct(){
     var d=daveData();
-    if(!isDaveTeam()) return pageHead("Win %","Competition record")+'<p class="help">This view is set up for the U12 Girls.</p>';
+    if(!isDaveTeam()) return pageHead("Win %","Competition record")+'<p class="help">This view is set up for the Under 14 Girls.</p>';
     var rows=(d.winPct||[]).map(function(w){
       var cls=String(w.season).toLowerCase()==="career"?" class=\"is-total\"":"";
       return "<tr"+cls+"><th>"+esc(w.season)+"</th><td>"+(w.winPct!=null?w.winPct+"%":"")+"</td><td>"+esc(String(w.played??""))+"</td><td>"+esc(String(w.won??""))+"</td><td>"+esc(String(w.drew??""))+"</td><td>"+esc(String(w.lost??""))+"</td><td>"+esc(String(w.goalsFor??""))+"</td><td>"+esc(String(w.goalsAgainst??""))+"</td><td>"+esc(String(w.goalDiff??""))+"</td><td>"+esc(String(w.cleanSheets??""))+"</td><td>"+esc(w.note||"")+"</td></tr>";
     }).join("");
-    return pageHead("Win % — Competition Matches","Season and career record from the shared U12 workbook. Team totals only.")+
+    return pageHead("Win % — Competition Matches","Season and career record from the shared Under 14 workbook. Team totals only.")+
       daveNote()+
       '<div class="table-wrap"><table class="data"><thead><tr><th>Season</th><th>Win %</th><th>Played</th><th>Won</th><th>Drew</th><th>Lost</th><th>Goals for</th><th>Goals against</th><th>Goal diff</th><th>Clean sheets</th><th>Note</th></tr></thead><tbody>'+rows+"</tbody></table></div>";
   }
 
-  function viewGoals(){
+  function viewGoalsOld(){
     var d=daveData();
-    if(!isDaveTeam()) return pageHead("Goals &amp; Assists","")+'<p class="help">This view is set up for the U12 Girls.</p>';
+    if(!isDaveTeam()) return pageHead("Goals &amp; Assists","")+'<p class="help">This view is set up for the Under 14 Girls.</p>';
     var matches=(d.matchList||[]).filter(function(m){ return m.opponent && !/^CUR$/i.test(m.opponent) && !/BYE/i.test(m.opponent); });
     var byId={};
     (d.goals||[]).forEach(function(g){ byId[g.playerId]=g; });
@@ -1764,7 +1772,7 @@
 
   function viewSubs(){
     var d=daveData();
-    if(!isDaveTeam()) return pageHead("Subs &amp; Positions","")+'<p class="help">This view is set up for the U12 Girls.</p>';
+    if(!isDaveTeam()) return pageHead("Subs &amp; Positions","")+'<p class="help">This view is set up for the Under 14 Girls.</p>';
     var bands=d.subsTimeBands||[];
     var planRows=(d.subsPlan||[]).map(function(r){
       var slots=(r.slots||[]).map(function(nm){ return "<td>"+esc(nm||"")+"</td>"; }).join("");
@@ -1784,7 +1792,7 @@
       '<div class="table-wrap"><table class="data"><thead><tr><th>Position</th><th>Primary</th><th>Backup 1</th><th>Backup 2</th><th>Backup 3</th><th>Coach note</th></tr></thead><tbody>'+posRows+'</tbody></table></div>';
   }
 
-  function viewDaveTracking(){
+  function viewDaveTrackingOld(){
     var d=daveData();
     var dates=d.trainingDates||[];
     var byId={};
@@ -1826,9 +1834,9 @@
         "<td>"+esc(String(p.timesCaptain||0))+"</td>"+
         '<td><button class="btn btn-ghost btn-small" data-act="edit-player" data-id="'+p.id+'">Edit</button></td></tr>';
     }).join("");
-    return pageHead("Roster", players.length+" sample players — squad, kit and family contacts")+
+    return pageHead("Player List", players.length+" sample players — squad, kit and family contacts")+
       daveNote()+
-      '<p class="help">Contact details, dates of birth, kit notes and medical notes come from the U12 Girls team book and are only shown after login.</p>'+
+      '<p class="help">Contact details, dates of birth, kit notes and medical notes come from the Under 14 Girls team book and are only shown after login.</p>'+
       '<div class="toolbar"><button class="btn btn-small" data-act="add-player">Add player</button></div>'+
       '<div class="table-wrap"><table class="data"><thead><tr><th>Player</th><th>DOB</th><th>Parent / contact</th><th>Mobile / email</th><th>Kit size</th><th>Coming</th><th>Kit received</th><th>Kit / role note</th><th>Medical / notes</th><th>Times captain</th><th></th></tr></thead><tbody>'+
       (rows||'<tr><td colspan="11">No players yet.</td></tr>')+"</tbody></table></div>";
@@ -1844,6 +1852,7 @@
     }
     document.body.className=document.body.classList.contains("theme-dark")||document.body.classList.contains("dave-locked")?"coach theme-dark":"coach";
     var view={ roster:viewRoster, tracking:viewTracking, fees:viewFeesUniform, duties:viewDuties, campaign:viewCampaign, winpct:viewWinPct, goals:viewGoals, subs:viewSubs, training:viewTraining, assessment:viewAssessment, fitness:viewFitness, tasks:viewTasks, medical:viewMedical, matches:viewMatches, fixtures:viewFixtures, sessions:viewSessions, equipment:viewEquipment, comms:viewComms, reports:viewReports, settings:viewSettings }[state.tab]||viewRoster;
+    if(state.profileId) view=viewProfile;
     document.getElementById("app").innerHTML=shell(view());
     bind();
   }
@@ -1862,11 +1871,12 @@
           guardian2:{name:"",relationship:"",email:"",phone:""},
           feeStatus:"Unpaid",feeAmount:0,feeDate:"",uniformOrder:"Not ordered",uniformCollection:"Not collected",uniformSize:db.settings.uniformSizes[0] });
       });
-      persist(); toast("Roster CSV imported."); render();
+      persist(); toast("Player list CSV imported."); render();
     };
     reader.readAsText(file);
   }
   function onDomChange(e){
+    if(daveChange(e)) return;
     if(e.target && e.target.classList && (e.target.classList.contains("plan-qrate")||e.target.classList.contains("plan-qoverall")||e.target.classList.contains("plan-qnote"))){ var qrv=planReview(), qn=e.target.getAttribute("data-q"); var qq=qrv.quarters[qn]=qrv.quarters[qn]||{focus:{},overall:"",note:""}; qq.focus=qq.focus||{}; if(e.target.classList.contains("plan-qrate")) qq.focus[e.target.getAttribute("data-week")]=e.target.value; else if(e.target.classList.contains("plan-qoverall")) qq.overall=e.target.value; else qq.note=e.target.value; persist(); render(); return; }
     if(e.target && e.target.classList && e.target.classList.contains("todo-done")){ var tdi=(db.coachTodos||[]).filter(function(x){ return x.id===e.target.getAttribute("data-id"); })[0]; if(tdi){ tdi.done=e.target.checked; tdi.doneAt=tdi.done?new Date().toISOString().slice(0,10):""; tdi.seenByTD=tdi.done?isTD():true; persist(); if(tdi.done&&!isTD()) toast("Done. Ozzi has been notified."); state.todoOpen=true; render(); } return; }
     if(e.target && e.target.classList && (e.target.classList.contains("todo-text")||e.target.classList.contains("todo-who"))){ var tde=(db.coachTodos||[]).filter(function(x){ return x.id===e.target.getAttribute("data-id"); })[0]; if(tde&&isTD()){ if(e.target.classList.contains("todo-text")) tde.text=e.target.value; else tde.assigneeId=e.target.value; persist(); state.todoOpen=true; render(); } return; }
@@ -1877,7 +1887,7 @@
       db.currentCoachId=e.target.value; applyCoachScope(); persist(); render(); return;
     }
     if(e.target && e.target.getAttribute && e.target.getAttribute("data-act")==="dave-logout"){
-      lockDave(); toast("Logged out of the U12 Girls team book."); render(); return;
+      lockDave(); toast("Logged out of the Under 14 Girls team book."); render(); return;
     }
     if(e.target && e.target.id==="assess-period"){ state.assessPeriodId=e.target.value; render(); return; }
     if(e.target && e.target.id==="assess-player"){ state.assessPlayerId=e.target.value; render(); return; }
@@ -1920,6 +1930,7 @@
     if(!btn) return;
     var act=btn.getAttribute("data-act");
     var id=btn.getAttribute("data-id");
+    if(daveClick(act,btn,e)) return;
     if(act==="tab"){ state.tab=btn.getAttribute("data-tab"); state.modal=null; render(); }
     else if(act==="duty-autofill"){ dutyAutofill(false); render(); toast("Parent-role rotation filled for this team’s match days."); }
     else if(act==="duty-clear"){ if(confirm("Clear the food, ref, POTM and parent-role roster for this team?")){ db.duties=(db.duties||[]).filter(function(x){ return x.teamId!==teamId(); }); db.duties.push({teamId:teamId(),week:"cleared",captainId:"",fruitId:"",foodId:"",refId:"",potmId:"",notes:""}); persist(); render(); } }
@@ -1984,7 +1995,7 @@
     else if(act==="del-med"){ db.medical=db.medical.filter(function(m){ return m.id!==id; }); persist(); render(); }
     else if(act==="add-match") matchForm(null);
     else if(act==="edit-match") matchForm(db.matches.filter(function(m){ return m.id===id; })[0]);
-    else if(act==="del-match"){ db.matches=db.matches.filter(function(m){ return m.id!==id; }); db.matchStats=db.matchStats.filter(function(s){ return s.matchId!==id; }); persist(); render(); }
+    else if(act==="del-match"){ db.matches=db.matches.filter(function(m){ return m.id!==id; }); db.matchStats=db.matchStats.filter(function(s){ return s.matchId!==id; }); persist(); afterMatchEdit(); render(); }
     else if(act==="goto-match"){ state.tab="matches"; state.modal=null; render(); matchForm(db.matches.filter(function(m){ return m.id===id; })[0]); }
     else if(act==="result-from-fx"){
       var fx=db.fixtures.filter(function(f){ return f.id===id; })[0];
@@ -2116,7 +2127,553 @@
     }
   }
 
+
+  /* ================= Under 14 Girls (Dave): saved edits, sick-call flags, profiles, season campaign ================= */
+  var CUTOFF = "10:00";
+  var EDIT_DOMAINS = {
+    training: { label: "Training attendance", fields: ["training", "trainingDates", "storeSessions"] },
+    goals: { label: "Goals & Assists", fields: ["goals", "matchList"] },
+    matches: { label: "Matches", fields: ["storeMatches", "storeMatchStats"] },
+    campaign: { label: "Season Campaign", fields: ["campaignMatches", "campaignHeader"] },
+    assess: { label: "Assessment", fields: [] }
+  };
+  state.edit = {};
+  state.campSort = { key: "round", dir: 1 };
+  state.goalsEdit = false;
+  state.profileId = null;
+  state.cmtFilter = "all";
+
+  function withBar(base,dom){ var i=base.indexOf("</div></div>"); return i<0?editBar(dom)+base:base.slice(0,i+12)+editBar(dom)+base.slice(i+12); }
+  function clone(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function timeLabel(){ var d=new Date(), h=d.getHours(), m=d.getMinutes(); return ((h%12)||12)+":"+String(m).padStart(2,"0")+(h<12?"am":"pm"); }
+  function fmtStamp(iso){ try{ var d=new Date(iso); return d.toLocaleDateString("en-AU")+" "+d.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } }
+  function fmt12(t){ if(!t) return ""; var p=String(t).split(":"), h=+p[0]; return ((h%12)||12)+":"+p[1]+(h<12?"am":"pm"); }
+  function normOpp(s){ return String(s||"").replace(/[^a-z0-9]/gi,"").toLowerCase(); }
+  function stripRound(s){ return String(s||"").replace(/^\d+\s+/,""); }
+  function safeNum(v){ var n=Number(v); return isNaN(n)?0:n; }
+
+  function snapDomain(dom){
+    var d=daveData(), o={};
+    EDIT_DOMAINS[dom].fields.forEach(function(f){ o[f]=(d[f]===undefined?null:clone(d[f])); });
+    return o;
+  }
+  function applyDaveEdits(payload){
+    var e=HCFC.editsGet().domains||{};
+    Object.keys(EDIT_DOMAINS).forEach(function(dom){
+      var rec=e[dom]; if(!rec||!rec.data) return;
+      EDIT_DOMAINS[dom].fields.forEach(function(f){ if(rec.data[f]!==undefined&&rec.data[f]!==null) payload[f]=clone(rec.data[f]); });
+    });
+    return payload;
+  }
+  function syncMatchesIntoPayload(){
+    var d=daveData(); if(!d) return;
+    d.storeMatches=clone(db.matches.filter(function(m){ return m.teamId===DAVE_TEAM; }));
+    var ids={}; d.storeMatches.forEach(function(m){ ids[m.id]=true; });
+    d.storeMatchStats=clone(db.matchStats.filter(function(s){ return ids[s.matchId]; }));
+  }
+  function setStatusEl(dom){
+    var el=document.getElementById("edit-status-"+dom); if(!el) return;
+    var st=state.edit[dom]||{};
+    if(st.dirty){ el.className="edit-status is-dirty"; el.textContent="● Unsaved changes — press Save"; }
+    else if(st.savedAt){ el.className="edit-status is-saved"; el.textContent="✓ Saved at "+st.savedAt; }
+  }
+  function markDirty(dom){ var s=state.edit[dom]=state.edit[dom]||{}; s.dirty=true; setStatusEl(dom); }
+  function anyDirty(){ return Object.keys(state.edit).some(function(k){ return state.edit[k]&&state.edit[k].dirty; }); }
+  function saveDomain(dom){
+    if(dom==="assess"){ persist(); }
+    else {
+      if(dom==="matches"||dom==="campaign") syncMatchesIntoPayload();
+      HCFC.editsSaveDomain(dom, snapDomain(dom));
+    }
+    var s=state.edit[dom]=state.edit[dom]||{}; s.dirty=false; s.savedAt=timeLabel();
+    setStatusEl(dom);
+  }
+  window.addEventListener("beforeunload", function(e){ if(anyDirty()){ e.preventDefault(); e.returnValue=""; return ""; } });
+
+  function editBar(dom){
+    var st=state.edit[dom]||{}, rec=HCFC.editsGet().domains[dom], status;
+    if(st.dirty) status='<span id="edit-status-'+dom+'" class="edit-status is-dirty" role="status">● Unsaved changes — press Save</span>';
+    else if(st.savedAt) status='<span id="edit-status-'+dom+'" class="edit-status is-saved" role="status">✓ Saved at '+esc(st.savedAt)+'</span>';
+    else if(dom==="assess") status='<span id="edit-status-'+dom+'" class="edit-status" role="status">Entries are saved as you type; press Save to confirm.</span>';
+    else if(rec) status='<span id="edit-status-'+dom+'" class="edit-status is-saved" role="status">✓ Showing your saved edits (last saved '+esc(fmtStamp(rec.savedAt))+')</span>';
+    else status='<span id="edit-status-'+dom+'" class="edit-status" role="status">Showing the built-in data. Nothing edited yet.</span>';
+    var warn=HCFC.storageAvailable()?"":' <strong class="edit-warn">This browser cannot store data, so edits will be lost when this page closes.</strong>';
+    return '<div class="edit-bar no-print"><div class="edit-bar-main"><strong>'+esc(EDIT_DOMAINS[dom].label)+' — edit and save</strong> '+status+warn+'</div>'+
+      '<div class="toolbar">'+
+      '<button class="btn btn-small" type="button" data-act="edit-save" data-dom="'+dom+'">Save</button>'+
+      '<button class="btn btn-outline btn-small" type="button" data-act="edit-export">Export backup (JSON)</button>'+
+      '<button class="btn btn-outline btn-small" type="button" data-act="edit-import">Import backup</button>'+
+      '<button class="btn btn-ghost btn-small" type="button" data-act="edit-reset" data-dom="'+dom+'">Reset to original</button>'+
+      '<input type="file" id="edits-import" accept=".json,application/json" style="display:none"></div>'+
+      '<p class="help">Your edits are saved in this browser on this device and override the built-in data. Use <strong>Export backup</strong> to keep a copy or move them to another device (Import backup there).</p></div>';
+  }
+
+  function assessSlice(){
+    var ids={}; db.players.forEach(function(p){ if(p.teamId===DAVE_TEAM) ids[p.id]=true; });
+    return {
+      testResults: clone((db.testResults||[]).filter(function(r){ return ids[r.playerId]; })),
+      reportCards: clone((db.reportCards||[]).filter(function(r){ return ids[r.playerId]; })),
+      assessments: clone((db.assessments||[]).filter(function(r){ return ids[r.playerId]; }))
+    };
+  }
+  function exportEdits(){
+    var out={ app:"hcfc-dave-u14-edits", v:1, team:"Under 14 Girls", exportedAt:new Date().toISOString(), domains:{}, assess:assessSlice() };
+    Object.keys(EDIT_DOMAINS).forEach(function(dom){ if(dom!=="assess") out.domains[dom]={ data: snapDomain(dom) }; });
+    var d=new Date(), stamp=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    download("hcfc-under14-edits-"+stamp+".json", JSON.stringify(out,null,2), "application/json");
+  }
+  function reloadDavePayload(){
+    var raw=null;
+    try{ raw=sessionStorage.getItem(DAVE_SESS); }catch(e){}
+    if(!raw){ toast("Please log out, log in again and the change will show."); return false; }
+    var payload=JSON.parse(HCFC.migrateRaw(raw));
+    applyDaveEdits(payload);
+    window.HCFC_DAVE_U12=payload;
+    HCFC.applyDaveU12(db);
+    return true;
+  }
+  function importEditsFile(file){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var o; try{ o=JSON.parse(String(reader.result)); }catch(e){ o=null; }
+      if(!o||o.app!=="hcfc-dave-u14-edits"||!o.domains){ alert("That file is not a backup made by this dashboard."); return; }
+      if(!confirm("Replace the edits saved in this browser with the ones in this backup?")) return;
+      Object.keys(o.domains).forEach(function(dom){ if(EDIT_DOMAINS[dom]&&dom!=="assess"&&o.domains[dom]&&o.domains[dom].data) HCFC.editsSaveDomain(dom,o.domains[dom].data); });
+      if(o.assess){
+        var ids={}; db.players.forEach(function(p){ if(p.teamId===DAVE_TEAM) ids[p.id]=true; });
+        ["testResults","reportCards","assessments"].forEach(function(k){
+          db[k]=(db[k]||[]).filter(function(r){ return !ids[r.playerId]; }).concat(o.assess[k]||[]);
+        });
+        persist();
+      }
+      if(reloadDavePayload()){ state.edit={}; toast("Backup imported and saved."); render(); }
+    };
+    reader.readAsText(file);
+  }
+  function resetDomain(dom){
+    var label=EDIT_DOMAINS[dom].label;
+    if(!confirm("Reset "+label+" to the original built-in data? Your saved edits for this tab will be removed from this browser.")) return;
+    if(dom==="assess"){
+      var ids={}; db.players.forEach(function(p){ if(p.teamId===DAVE_TEAM) ids[p.id]=true; });
+      ["testResults","reportCards","assessments"].forEach(function(k){ db[k]=(db[k]||[]).filter(function(r){ return !ids[r.playerId]; }); });
+      persist();
+    } else {
+      HCFC.editsClearDomain(dom);
+      if(!reloadDavePayload()) return;
+    }
+    state.edit[dom]={};
+    toast(label+" reset to the original data.");
+    render();
+  }
+
+  /* ---- attendance: sick-call time flags ---- */
+  function callFlag(mk){
+    if(!mk||!mk.code||mk.code==="Y"||!mk.callTime) return "";
+    var cut=(daveData()&&daveData().trainingCutoff)||CUTOFF;
+    return mk.callTime<=cut?"green":"red";
+  }
+  function flagText(fl){ return fl==="green"?"on time (at or before 10:00am)":fl==="red"?"late (after 10:00am)":"no call time recorded"; }
+  function fmtTrainDate(iso){ var p=String(iso).split("-"); return p.length===3?p[2]+"/"+p[1]+(p[0]!=="2026"?"/"+p[0].slice(2):""):iso; }
+  function recalcRow(row){
+    var dates=(daveData().trainingDates||[]);
+    var n26=dates.filter(function(x){ return x.date.indexOf("2026")===0; }).length, N=dates.length;
+    var y26=0, tot=0, no=0;
+    (row.marks||[]).forEach(function(m){ if(m.code==="Y"){ tot++; if(m.date.indexOf("2026")===0) y26++; } if(m.code==="N") no++; });
+    var miss=safeNum(row.miss);
+    row.y2026=y26; row.tot=tot; row.no=no;
+    row.pct2026=(n26-miss)>0?Math.round(1000*y26/(n26-miss))/10:null;
+    row.pctTot=(N-miss)>0?Math.round(1000*tot/(N-miss))/10:null;
+  }
+  function rebuildDaveAttendance(){
+    var d=daveData(); if(!d) return;
+    db.sessions=(db.sessions||[]).filter(function(x){ return x.teamId!==DAVE_TEAM; }).concat(clone(d.storeSessions||[]));
+    db.attendance=(db.attendance||[]).filter(function(a){ return String(a.sessionId||"").indexOf("s-u14d-")!==0; });
+    var byDate={};
+    (d.storeSessions||[]).forEach(function(s){ if(s.type==="Training") byDate[s.date]=s.id; });
+    (d.training||[]).forEach(function(row){ (row.marks||[]).forEach(function(m){ var sid=byDate[m.date]; if(!sid) return; db.attendance.push({sessionId:sid,playerId:row.playerId,present:m.code==="Y",code:m.code}); }); });
+  }
+  function playerLink(p){ return '<a class="name-link" href="#player='+encodeURIComponent(p.id)+'" data-act="profile" data-id="'+esc(p.id)+'">'+esc(p.name)+"</a>"; }
+
+  function viewDaveTracking(){
+    var d=daveData();
+    var dates=d.trainingDates||[];
+    var byId={};
+    (d.training||[]).forEach(function(r){ if(!byId[r.playerId]) byId[r.playerId]=r; });
+    var players=(d.players||[]).filter(function(p){ return byId[p.id]; });
+    var legend=(d.trainingLegend||[]).map(function(x){ return '<span class="att-pill att-'+esc(x.code)+'">'+esc(x.code)+"</span> "+esc(x.label); }).join(" · ");
+    var head='<tr><th class="sticky">Player</th><th>2026</th><th>2026 %</th><th>Tot</th><th>Tot %</th><th>No</th><th>Miss</th>'+dates.map(function(dt){
+      return '<th class="sess-head" data-act="edit-session" data-date="'+esc(dt.date)+'" title="'+esc(dt.date+(dt.note?" — "+dt.note:""))+'">'+esc(fmtTrainDate(dt.date))+(dt.note?' <span class="note-dot" aria-label="session note">•</span>':"")+"</th>";
+    }).join("")+"</tr>";
+    var allComments=[], nGreen=0, nRed=0, nUntimed=0;
+    var body=players.map(function(p){
+      var r=byId[p.id], marks={};
+      (r.marks||[]).forEach(function(m){ marks[m.date]=m; });
+      var cells=dates.map(function(dt){
+        var mk=marks[dt.date]||{}, c=mk.code||"", fl=callFlag(mk);
+        if(mk.comment){
+          allComments.push({p:p,date:dt.date,mk:mk,flag:fl});
+          if(c!=="Y"&&c){ if(fl==="green") nGreen++; else if(fl==="red") nRed++; else nUntimed++; }
+        }
+        var tip=p.name+" — "+dt.date+(c?" — "+c:"")+(mk.callTime&&c!=="Y"?" — call/message at "+fmt12(mk.callTime)+" ("+flagText(fl)+")":"")+(mk.comment?" — "+mk.comment:"");
+        var time=(mk.callTime&&c&&c!=="Y")?'<span class="call-time call-'+fl+'" title="'+esc(flagText(fl))+'">'+esc(fmt12(mk.callTime))+(mk.timeAssumed?"*":"")+"</span>":"";
+        var cm=mk.comment?'<span class="cmt-dot" aria-hidden="true">✎</span>':"";
+        return '<td class="att-cell att-'+esc(c)+'" data-act="edit-att" data-pid="'+esc(p.id)+'" data-date="'+esc(dt.date)+'" tabindex="0" role="button" title="'+esc(tip)+'">'+esc(c)+cm+time+"</td>";
+      }).join("");
+      return '<tr><th class="sticky">'+playerLink(p)+"</th><td>"+esc(String(r.y2026!=null?r.y2026:""))+"</td><td>"+esc(r.pct2026!=null?r.pct2026+"%":"")+"</td><td>"+esc(String(r.tot!=null?r.tot:""))+"</td><td>"+esc(r.pctTot!=null?r.pctTot+"%":"")+"</td><td>"+esc(String(r.no!=null?r.no:""))+"</td><td>"+esc(String(r.miss!=null?r.miss:""))+"</td>"+cells+"</tr>";
+    }).join("");
+    allComments.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.p.name<b.p.name?-1:1); });
+    var f=state.cmtFilter;
+    var shown=allComments.filter(function(x){ var abs=x.mk.code&&x.mk.code!=="Y"; return f==="all"||(f==="timed"&&abs&&x.mk.callTime)||(f==="untimed"&&abs&&!x.mk.callTime); });
+    var logRows=shown.map(function(x){
+      var abs=x.mk.code&&x.mk.code!=="Y";
+      var tcell=(abs&&x.mk.callTime)?'<span class="call-time call-'+x.flag+'">'+esc(fmt12(x.mk.callTime))+(x.mk.timeAssumed?"*":"")+'</span> <span class="flag-word flag-'+x.flag+'">'+(x.flag==="green"?"Green — on time":"Red — late")+"</span>":(abs?'<span class="help">no time recorded</span>':'<span class="help">arrival / note</span>');
+      return "<tr><td>"+esc(fmtTrainDate(x.date))+"</td><td>"+playerLink(x.p)+'</td><td><span class="att-pill att-'+esc(x.mk.code)+'">'+esc(x.mk.code)+"</span></td><td>"+tcell+"</td><td class=\"cmt-text\">"+esc(x.mk.comment)+'</td><td><button type="button" class="btn btn-ghost btn-small" data-act="edit-att" data-pid="'+esc(x.p.id)+'" data-date="'+esc(x.date)+'">Edit</button></td></tr>';
+    }).join("");
+    var notes=(dates||[]).filter(function(x){ return x.note; }).map(function(x){ return "<li><strong>"+esc(fmtTrainDate(x.date))+"</strong> — "+esc(x.note)+"</li>"; }).join("");
+    var missNotes=(d.training||[]).filter(function(r){ return r.missNote; }).map(function(r){ var p=(d.players||[]).filter(function(q){ return q.id===r.playerId; })[0]; return "<li><strong>"+esc(p?p.name:r.playerId)+"</strong> — "+esc(r.missNote)+"</li>"; }).join("");
+    var fbNotes=(d.trainingFeedback||[]).map(function(x){ var p=(d.players||[]).filter(function(q){ return q.id===x.playerId; })[0]; return "<li><strong>"+esc(p?p.name:x.playerId)+"</strong> — "+esc(x.text)+"</li>"; }).join("");
+    return pageHead("Training Attendance","Session-by-session marks, sick-call times and notes. Click a cell to add or change a mark, call time or comment. Sample names only.",
+        '<button type="button" class="btn btn-small" data-act="att-add-session">Add session</button>')+
+      daveNote()+editBar("training")+
+      '<div class="rule-box"><strong>10am sick-call rule.</strong> A sick call or message made <span class="call-time call-green">at or before 10:00am</span> on the session day is flagged <strong>green</strong>; one made <span class="call-time call-red">after 10:00am</span> is flagged <strong>red</strong>. The time and flag show next to the absence. Times come from the comments in David’s workbook; * = no am/pm was written, so morning was assumed.</div>'+
+      '<p class="help">Codes: '+legend+'. The original sheet did not include a written legend; these labels are inferred from how the letters were used (Y present, A absent, S sick, I injured, N not available). Totals in the first columns come from the sheet and are recalculated for any player whose marks you edit.</p>'+
+      '<div class="table-wrap sheet-wrap"><table class="data sheet-grid att-grid"><thead>'+head+"</thead><tbody>"+(body||"<tr><td>No players yet.</td></tr>")+"</tbody></table></div>"+
+      '<h2 id="sick-calls">Comments and sick-call times</h2>'+
+      '<div class="stats">'+stat(nGreen,"Green (on time)")+stat(nRed,"Red (late)")+stat(nUntimed,"Absence, no time recorded")+stat(allComments.length,"Comments")+"</div>"+
+      '<div class="filters"><label>Show <select id="cmt-filter"><option value="all"'+(f==="all"?" selected":"")+'>All comments</option><option value="timed"'+(f==="timed"?" selected":"")+'>Absences with a call time</option><option value="untimed"'+(f==="untimed"?" selected":"")+'>Absences with no time recorded</option></select></label></div>'+
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Player</th><th>Code</th><th>Call time / flag</th><th>Comment</th><th></th></tr></thead><tbody>'+(logRows||'<tr><td colspan="6">No comments to show.</td></tr>')+"</tbody></table></div>"+
+      (notes?'<h3>Session notes</h3><ul class="plain-list">'+notes+"</ul>":"")+
+      (missNotes?'<h3>Notes on missed sessions</h3><ul class="plain-list">'+missNotes+"</ul>":"")+
+      (fbNotes?'<details class="fb-notes"><summary>Player and parent feedback notes found under the attendance grid in the sheet ('+(d.trainingFeedback||[]).length+')</summary><ul class="plain-list">'+fbNotes+"</ul></details>":"");
+  }
+  function attForm(pid,date){
+    var d=daveData(), row=(d.training||[]).filter(function(r){ return r.playerId===pid; })[0];
+    var pl=(d.players||[]).filter(function(p){ return p.id===pid; })[0];
+    if(!row||!pl) return;
+    var mk=(row.marks||[]).filter(function(m){ return m.date===date; })[0]||{date:date,code:""};
+    var opts=[["","(no mark)"],["Y","Y — present"],["A","A — absent"],["S","S — sick"],["I","I — injured"],["N","N — not available"]].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===(mk.code||"")?" selected":"")+">"+o[1]+"</option>"; }).join("");
+    state.modal="<h2>"+esc(pl.name)+" — "+esc(fmtTrainDate(date))+"</h2><form id='att-form' class='form'>"+
+      '<div class="field"><label for="att-code">Attendance</label><select id="att-code" name="code">'+opts+"</select></div>"+
+      '<div class="field"><label for="att-time">Time of sick call / message (for an absence)</label><input id="att-time" name="callTime" type="time" value="'+esc(mk.callTime||"")+'"><p class="help" id="att-flag-preview"></p></div>'+
+      '<div class="field"><label for="att-comment">Comment</label><textarea id="att-comment" name="comment" rows="3">'+esc(mk.comment||"")+"</textarea></div>"+
+      '<div class="toolbar"><button class="btn" type="submit">Save</button><button class="btn btn-outline" type="button" data-act="att-clear" data-pid="'+esc(pid)+'" data-date="'+esc(date)+'">Clear this mark</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>';
+    render(true);
+    var f=document.getElementById("att-form");
+    function preview(){
+      var code=f.code.value, t=f.callTime.value, el=document.getElementById("att-flag-preview");
+      if(!el) return;
+      if(!code||code==="Y"){ el.textContent="Times are flagged for absences only."; el.className="help"; return; }
+      if(!t){ el.textContent="No time entered, so no flag."; el.className="help"; return; }
+      var fl=t<=((daveData().trainingCutoff)||CUTOFF)?"green":"red";
+      el.textContent="Flag: "+(fl==="green"?"GREEN — "+fmt12(t)+" is at or before 10:00am":"RED — "+fmt12(t)+" is after 10:00am");
+      el.className="help flag-word flag-"+fl;
+    }
+    f.addEventListener("input",preview); f.addEventListener("change",preview); preview();
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var code=f.code.value, t=f.callTime.value, c=f.comment.value.trim();
+      var m=(row.marks||[]).filter(function(x){ return x.date===date; })[0];
+      if(!code&&!c){ row.marks=(row.marks||[]).filter(function(x){ return x.date!==date; }); }
+      else {
+        if(!m){ m={date:date,code:""}; row.marks.push(m); }
+        m.code=code;
+        if(c) m.comment=c; else delete m.comment;
+        if(code&&code!=="Y"&&t){ m.callTime=t; delete m.timeAssumed; } else { delete m.callTime; delete m.timeAssumed; }
+      }
+      recalcRow(row); rebuildDaveAttendance(); saveDomain("training"); state.modal=null; toast("Saved ✓"); 
+    });
+  }
+  function sessionForm(date){
+    var d=daveData(), dt=date?(d.trainingDates||[]).filter(function(x){ return x.date===date; })[0]:null;
+    state.modal="<h2>"+(dt?"Session note — "+esc(fmtTrainDate(date)):"Add a training session")+"</h2><form id='sess-form' class='form'>"+
+      (dt?"":'<div class="field"><label for="sess-date">Session date</label><input id="sess-date" name="date" type="date" required></div>')+
+      '<div class="field"><label for="sess-note">Note (optional)</label><textarea id="sess-note" name="note" rows="3">'+esc(dt?dt.note||"":"")+"</textarea></div>"+
+      '<div class="toolbar"><button class="btn" type="submit">Save</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>';
+    render(true);
+    document.getElementById("sess-form").addEventListener("submit",function(e){
+      e.preventDefault();
+      var f=e.target, note=f.note.value.trim();
+      if(dt){ dt.note=note; delete dt.noteSource; }
+      else {
+        var nd=f.date.value;
+        if(!nd) return;
+        if((d.trainingDates||[]).some(function(x){ return x.date===nd; })){ alert("That date is already in the grid."); return; }
+        d.trainingDates.push({date:nd,note:note});
+        d.trainingDates.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+        var n=1; (d.storeSessions||[]).forEach(function(s){ var mm=/^s-u14d-t(\d+)$/.exec(s.id); if(mm) n=Math.max(n,+mm[1]+1); });
+        d.storeSessions.push({id:"s-u14d-t"+n,teamId:DAVE_TEAM,date:nd,type:"Training"});
+        (d.training||[]).forEach(function(r){ recalcRow(r); });
+        rebuildDaveAttendance();
+      }
+      saveDomain("training"); state.modal=null; toast("Saved ✓");
+    });
+  }
+
+  /* ---- goals & assists ---- */
+  function ckey(m){ return m.date+"|"+m.opponent; }
+  function findKey(map,m){
+    if(!map) return null;
+    var k=ckey(m);
+    if(Object.prototype.hasOwnProperty.call(map,k)) return k;
+    var n=normOpp(m.opponent), ks=Object.keys(map), i;
+    for(i=0;i<ks.length;i++){ var p=ks[i].split("|"); if(p[0]===m.date&&normOpp(p.slice(1).join("|"))===n) return ks[i]; }
+    return null;
+  }
+  function sumMap(o){ var t=0; Object.keys(o||{}).forEach(function(k){ t+=safeNum(o[k]); }); return t; }
+  function linkedMatch(m){
+    if(m.matchId){ var x=db.matches.filter(function(q){ return q.id===m.matchId; })[0]; if(x) return x; }
+    return null;
+  }
+  function matchScoreText(m){ var x=linkedMatch(m); if(x) return x.scoreFor+"-"+x.scoreAgainst; return m.score||""; }
+  function viewGoals(){
+    var d=daveData();
+    if(!isDaveTeam()) return pageHead("Goals &amp; Assists","")+'<p class="help">This view is set up for the Under 14 Girls.</p>';
+    var matches=(d.matchList||[]).filter(function(m){ return m.opponent && !/^CUR$/i.test(m.opponent) && !/BYE/i.test(m.opponent); });
+    var byId={};
+    (d.goals||[]).forEach(function(g){ byId[g.playerId]=g; });
+    var players=(d.players||[]).filter(function(p){ return byId[p.id]; });
+    function tot(p,kind){ var g=byId[p.id]; return sumMap(kind==="G"?g.goals:g.assists); }
+    players.sort(function(a,b){ return tot(b,"G")-tot(a,"G"); });
+    var ed=state.goalsEdit;
+    var head='<tr><th class="sticky">Player</th><th>G</th><th>A</th>'+matches.map(function(m){
+      var sc=matchScoreText(m);
+      var scoreHtml=ed?'<input class="ga-score" data-act="ga-score" data-mid="'+esc(m.matchId||"")+'" data-key="'+esc(ckey(m))+'" value="'+esc(sc)+'" size="4" aria-label="Score for '+esc(m.opponent)+'" placeholder="0-0">':esc(sc);
+      return "<th>"+fmtShortDate(m.date)+"<br>"+esc(m.opponent)+"<br>"+scoreHtml+"</th>";
+    }).join("")+"</tr>";
+    var body=players.map(function(p){
+      var g=byId[p.id];
+      var cells=matches.map(function(m){
+        var kg=findKey(g.goals,m), ka=findKey(g.assists,m);
+        var gv=kg?g.goals[kg]:0, av=ka?g.assists[ka]:0;
+        if(ed){
+          return '<td class="ga-cell"><label class="ga-lab">G <input class="ga-in" type="number" min="0" max="99" data-act="ga" data-kind="G" data-pid="'+esc(p.id)+'" data-key="'+esc(ckey(m))+'" value="'+(gv||"")+'" aria-label="Goals, '+esc(p.name)+', '+esc(m.opponent)+'"></label>'+
+            '<label class="ga-lab">A <input class="ga-in" type="number" min="0" max="99" data-act="ga" data-kind="A" data-pid="'+esc(p.id)+'" data-key="'+esc(ckey(m))+'" value="'+(av||"")+'" aria-label="Assists, '+esc(p.name)+', '+esc(m.opponent)+'"></label></td>';
+        }
+        var bits=[];
+        if(gv) bits.push('<span class="role-code role-C">'+gv+"G</span>");
+        if(av) bits.push('<span class="role-code role-F">'+av+"A</span>");
+        return "<td>"+bits.join(" ")+"</td>";
+      }).join("");
+      return '<tr><th class="sticky">'+esc(p.name)+'</th><td><strong data-tot="G" data-pid="'+esc(p.id)+'">'+tot(p,"G")+'</strong></td><td data-tot="A" data-pid="'+esc(p.id)+'">'+tot(p,"A")+"</td>"+cells+"</tr>";
+    }).join("");
+    return pageHead("Goals &amp; Assists","Per-match goals (G) and assists (A) from the shared workbook, including friendlies and cup games. Sample names only.",
+        '<button type="button" class="btn btn-small'+(ed?"":" btn-outline")+'" data-act="goals-edit-toggle">'+(ed?"Done editing":"Edit figures")+"</button>")+
+      daveNote()+editBar("goals")+
+      (ed?'<p class="note">Edit mode: type the goals (G) and assists (A) each player had in each match, and match scores in the column headings (scores are shared with the Matches tab). Totals update as you type. Press <strong>Save</strong> when you are done.</p>':"")+
+      '<p class="help">A few score cells in the original sheet were stored as dates (for example 6-1 became 6 January). Those have been read back as scores. League reports on the Season Campaign tab are the match-day write-up if a total differs. Two games on the same day are shown in separate columns.</p>'+
+      '<div class="table-wrap sheet-wrap"><table class="data sheet-grid"><thead>'+head+"</thead><tbody>"+(body||"<tr><td>No players yet.</td></tr>")+"</tbody></table></div>";
+  }
+  function setGoalCell(pid,key,kind,val){
+    var d=daveData(), g=(d.goals||[]).filter(function(x){ return x.playerId===pid; })[0];
+    if(!g) return;
+    var map=kind==="G"?g.goals:g.assists;
+    var mm=null; (d.matchList||[]).forEach(function(m){ if(ckey(m)===key) mm=m; });
+    var k=mm?(findKey(map,mm)||key):key;
+    var n=Math.max(0,Math.min(99,Math.floor(safeNum(val))));
+    if(n>0) map[k]=n; else delete map[k];
+    g.goalTotal=sumMap(g.goals); g.assistTotal=sumMap(g.assists);
+    var tg=document.querySelector('[data-tot="G"][data-pid="'+pid+'"]'), ta=document.querySelector('[data-tot="A"][data-pid="'+pid+'"]');
+    if(tg) tg.textContent=g.goalTotal; if(ta) ta.textContent=g.assistTotal;
+    markDirty("goals");
+  }
+  function setScoreFromGoals(el){
+    var v=el.value.trim(), mid=el.getAttribute("data-mid");
+    var mm=/^(\d+)\s*[-–]\s*(\d+)$/.exec(v);
+    if(!mm){ if(v!=="") toast("Type a score like 3-0."); return; }
+    var x=db.matches.filter(function(q){ return q.id===mid; })[0];
+    if(!x){ toast("This match is not linked to the Matches tab, so its score can't be changed here."); return; }
+    x.scoreFor=+mm[1]; x.scoreAgainst=+mm[2]; x.result=x.scoreFor>x.scoreAgainst?"W":x.scoreFor===x.scoreAgainst?"D":"L";
+    persist(); syncMatchesIntoPayload(); markDirty("goals"); markDirty("matches");
+  }
+
+  /* ---- match hook ---- */
+  function afterMatchEdit(){
+    if(!isDaveTeam()) return;
+    syncMatchesIntoPayload();
+    saveDomain("matches");
+  }
+
+  /* ---- season campaign ---- */
+  function campRows(){
+    var d=daveData(), list=(d.campaignMatches||[]);
+    return list.map(function(e,i){
+      var m=e.matchId?db.matches.filter(function(q){ return q.id===e.matchId; })[0]:null;
+      var date=m?m.date:(e.date||"");
+      var opp=e.opponent||(m?stripRound(m.opponent):"");
+      var ha=m?m.homeAway:(e.ha||"");
+      var score=m?(m.scoreFor+"-"+m.scoreAgainst):(e.score||"");
+      var res=m?m.result:"";
+      return {i:i,e:e,m:m,date:date,opp:opp,ha:ha,score:score,res:res};
+    });
+  }
+  function sortedCampRows(){
+    var rows=campRows(), k=state.campSort.key, dir=state.campSort.dir;
+    if(k==="round") return rows;
+    rows.sort(function(a,b){
+      var x,y;
+      if(k==="opponent"){ x=a.opp.toLowerCase(); y=b.opp.toLowerCase(); return dir*(x<y?-1:x>y?1:0); }
+      if(k==="date"){ x=a.date||"9999"; y=b.date||"9999"; return dir*(x<y?-1:x>y?1:0); }
+      if(k==="score"){ x=a.score?+a.score.split("-")[0]-+a.score.split("-")[1]:-99; y=b.score?+b.score.split("-")[0]-+b.score.split("-")[1]:-99; return dir*(x-y); }
+      return 0;
+    });
+    return rows;
+  }
+  function viewDaveCampaign(){
+    var d=daveData(), header=d.campaignHeader||{};
+    var stats=(header.lines||[]).map(function(line){ return "<li>"+esc(line)+"</li>"; }).join("");
+    var rows=sortedCampRows(), ss=state.campSort;
+    function th(label,key){
+      var on=ss.key===key, arrow=on?(ss.dir>0?" ▲":" ▼"):"";
+      return '<th><button type="button" class="sort-btn'+(on?" is-on":"")+'" data-act="camp-sort" data-key="'+key+'" aria-label="Sort by '+label+'">'+label+arrow+"</button></th>";
+    }
+    var table='<div class="table-wrap"><table class="data camp-table"><thead><tr>'+th("Round","round")+th("Date","date")+th("Opponent","opponent")+"<th>H/A</th>"+th("Score","score")+"<th>R</th></tr></thead><tbody>"+
+      rows.map(function(r){ return "<tr><td><a href=\"#camp-"+r.i+"\">"+esc(r.e.title||"")+"</a></td><td>"+(r.date?esc(fmtDate(r.date)):"—")+"</td><td>"+esc(r.opp||"—")+"</td><td>"+esc(r.ha||"")+"</td><td>"+esc(r.score||"")+"</td><td>"+esc(r.res||"")+"</td></tr>"; }).join("")+"</tbody></table></div>";
+    var cards=rows.map(function(r){
+      var b=r.e;
+      function field(label,val){ if(!val) return ""; return '<div class="campaign-field"><dt>'+esc(label)+"</dt><dd>"+esc(val)+"</dd></div>"; }
+      return '<article class="campaign-card'+(b.afterReset?" is-reset":"")+'" id="camp-'+r.i+'">'+
+        '<div class="camp-card-head"><h3>'+esc(b.heading||b.title||"")+'</h3><div class="toolbar no-print"><button type="button" class="btn btn-ghost btn-small" data-act="camp-edit" data-i="'+r.i+'">Edit</button><button type="button" class="btn btn-ghost btn-small" data-act="camp-del" data-i="'+r.i+'">Delete</button></div></div>'+
+        '<div class="campaign-meta">'+
+          field("Date", r.date?fmtDate(r.date):"")+field("Opponent", r.opp)+field("Home / away", r.ha)+
+          field("Final score", r.score)+field("Half time", b.halfTime)+field("Goals", b.goals)+field("Assists", b.assists)+
+          field("Captain", b.captain)+field("Players of the match", b.potm)+field("Ref", b.ref)+field("Lines person", b.lines)+field("Video", b.video)+
+          field("Time on pitch", b.timeOnPitch)+field("Half-time fruit", b.fruit)+field("Absences", b.absences)+field("Injuries", b.injuries)+field("Opposition coaches", b.oppCoaches)+
+        "</div>"+
+        (b.insights?field("Insights", b.insights):"")+(b.highlights?field("Highlights", b.highlights):"")+(b.lessons?field("Lessons", b.lessons):"")+
+        ((b.extra&&b.extra.length)?field("Notes", b.extra.join("\n")):"")+
+        "</article>";
+    }).join("");
+    var sortSel='<label>Sort by <select id="camp-sort-sel"><option value="round:1"'+(ss.key==="round"?" selected":"")+'>Round order (original)</option><option value="opponent:1"'+(ss.key==="opponent"&&ss.dir>0?" selected":"")+'>Opponent A–Z</option><option value="opponent:-1"'+(ss.key==="opponent"&&ss.dir<0?" selected":"")+'>Opponent Z–A</option><option value="date:1"'+(ss.key==="date"&&ss.dir>0?" selected":"")+'>Date, oldest first</option><option value="date:-1"'+(ss.key==="date"&&ss.dir<0?" selected":"")+'>Date, newest first</option></select></label>';
+    return pageHead("League Campaign","Match-by-match 2026 league diary, including phase totals and the after-reset rounds. Dates, opponents and scores are shared with the Matches tab. Sample names only.",
+        '<button type="button" class="btn btn-small" data-act="camp-add">Add round</button>')+
+      daveNote()+editBar("campaign")+
+      '<div class="campaign-summary"><div class="camp-card-head"><h2>Season totals</h2><div class="toolbar no-print"><button type="button" class="btn btn-ghost btn-small" data-act="camp-totals">Edit totals</button></div></div><ul>'+(stats||"<li>No totals yet.</li>")+"</ul></div>"+
+      '<div class="filters">'+sortSel+'<span class="help">Click a column heading to sort the table and the round cards below it; click again to reverse.</span></div>'+
+      table+(cards||'<p class="help">No rounds yet — press Add round.</p>');
+  }
+  function campForm(i){
+    var d=daveData(), list=d.campaignMatches, isNew=(i==null);
+    var b=isNew?{heading:"",title:"",halfTime:"",goals:"",assists:"",captain:"",potm:"",ref:"",lines:"",video:"",timeOnPitch:"",fruit:"",absences:"",injuries:"",oppCoaches:"",insights:"",highlights:"",lessons:""}:list[i];
+    var m=(!isNew&&b.matchId)?db.matches.filter(function(q){ return q.id===b.matchId; })[0]:null;
+    var date=m?m.date:(b.date||todayISO()), opp=b.opponent||(m?stripRound(m.opponent):""), ha=m?m.homeAway:(b.ha||"Home");
+    var sf=m?m.scoreFor:"", sa=m?m.scoreAgainst:"";
+    function tf(label,name,val,full){ return '<div class="field'+(full?" field-wide":"")+'"><label>'+label+'</label><input name="'+name+'" value="'+esc(val||"")+'"></div>'; }
+    function ta(label,name,val){ return '<div class="field field-wide"><label>'+label+'</label><textarea name="'+name+'" rows="3">'+esc(val||"")+"</textarea></div>"; }
+    state.modal="<h2>"+(isNew?"Add a round":"Edit round")+"</h2><form id='camp-form' class='form'>"+
+      '<div class="grid-2">'+tf("Round title (e.g. Round 5)","title",b.title)+tf("Heading (shown on the card)","heading",b.heading)+
+      '<div class="field"><label>Date</label><input name="date" type="date" value="'+esc(date)+'"></div>'+
+      tf("Opponent","opponent",opp)+
+      '<div class="field"><label>Home or away</label><select name="ha"><option'+(ha==="Home"?" selected":"")+'>Home</option><option'+(ha==="Away"?" selected":"")+'>Away</option><option'+(ha==="Neutral"?" selected":"")+'>Neutral</option></select></div>'+
+      '<div class="field"><label>Score for</label><input name="sf" type="number" min="0" value="'+esc(sf)+'"></div>'+
+      '<div class="field"><label>Score against</label><input name="sa" type="number" min="0" value="'+esc(sa)+'"></div>'+
+      tf("Half time","halfTime",b.halfTime)+tf("Goals","goals",b.goals)+tf("Assists","assists",b.assists)+tf("Captain","captain",b.captain)+tf("Players of the match","potm",b.potm)+
+      tf("Ref","ref",b.ref)+tf("Lines person","lines",b.lines)+tf("Video","video",b.video)+tf("Time on pitch","timeOnPitch",b.timeOnPitch)+tf("Half-time fruit","fruit",b.fruit)+
+      tf("Absences","absences",b.absences)+tf("Injuries","injuries",b.injuries)+tf("Opposition coaches","oppCoaches",b.oppCoaches)+"</div>"+
+      ta("Insights","insights",b.insights)+ta("Highlights","highlights",b.highlights)+ta("Lessons","lessons",b.lessons)+
+      '<p class="help">Date, opponent, home/away and score are saved to the Matches tab too, so you only enter them once.</p>'+
+      '<div class="toolbar"><button class="btn" type="submit">Save</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>';
+    render(true);
+    document.getElementById("camp-form").addEventListener("submit",function(e){
+      e.preventDefault();
+      var f=e.target, ent=isNew?{matchId:""}:b;
+      ["title","heading","halfTime","goals","assists","captain","potm","ref","lines","video","timeOnPitch","fruit","absences","injuries","oppCoaches","insights","highlights","lessons"].forEach(function(k){ ent[k]=f[k].value.trim(); });
+      ent.opponent=f.opponent.value.trim(); ent.ha=f.ha.value; ent.date=f.date.value;
+      var hasScore=f.sf.value!==""&&f.sa.value!=="";
+      var mm=ent.matchId?db.matches.filter(function(q){ return q.id===ent.matchId; })[0]:null;
+      if(!mm&&(hasScore||isNew)){
+        mm={id:HCFC.uid("m"),teamId:DAVE_TEAM,date:ent.date,opponent:ent.opponent,homeAway:ent.ha,scoreFor:0,scoreAgainst:0,result:"D"};
+        db.matches.push(mm); ent.matchId=mm.id;
+      }
+      if(mm){
+        var prefix=(/^(\d+\s+)/.exec(mm.opponent)||[,""])[1];
+        mm.date=ent.date; mm.opponent=prefix+ent.opponent; mm.homeAway=ent.ha;
+        if(hasScore){ mm.scoreFor=+f.sf.value; mm.scoreAgainst=+f.sa.value; mm.result=mm.scoreFor>mm.scoreAgainst?"W":mm.scoreFor===mm.scoreAgainst?"D":"L"; ent.score=mm.scoreFor+"-"+mm.scoreAgainst; }
+      } else if(hasScore){ ent.score=f.sf.value+"-"+f.sa.value; }
+      if(!ent.heading) ent.heading=(ent.title?ent.title+" - ":"")+(ent.date?fmtDate(ent.date)+" ":"")+"vs "+ent.opponent;
+      if(isNew) list.push(ent);
+      persist(); syncMatchesIntoPayload();
+      saveDomain("campaign"); saveDomain("matches");
+      state.modal=null; toast("Saved ✓");
+    });
+  }
+  function totalsForm(){
+    var d=daveData(), lines=((d.campaignHeader||{}).lines||[]).join("\n");
+    state.modal="<h2>Season totals</h2><form id='tot-form' class='form'><div class='field'><label for='tot-lines'>One line per total</label><textarea id='tot-lines' name='lines' rows='9'>"+esc(lines)+"</textarea></div>"+
+      '<div class="toolbar"><button class="btn" type="submit">Save</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>';
+    render(true);
+    document.getElementById("tot-form").addEventListener("submit",function(e){
+      e.preventDefault();
+      d.campaignHeader=d.campaignHeader||{title:"League Campaign",lines:[]};
+      d.campaignHeader.lines=e.target.lines.value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+      saveDomain("campaign"); state.modal=null; toast("Saved ✓");
+    });
+  }
+
+  /* ---- player profile pages (scaffold) ---- */
+  function viewProfile(){
+    var d=daveData(), pl=(d.players||[]).filter(function(p){ return p.id===state.profileId; })[0];
+    var back='<a class="btn btn-small btn-outline" href="#" data-act="profile-back">&larr; Back to Training Attendance</a>';
+    if(!pl) return pageHead("Player not found","This player is not on the Under 14 Girls list.",back);
+    var prof=((d.profiles||{})[pl.id])||{};
+    function table(cols,rows){
+      if(!rows||!rows.length) return "";
+      return '<div class="table-wrap"><table class="data"><thead><tr>'+cols.map(function(c){ return "<th>"+esc(c[1])+"</th>"; }).join("")+"</tr></thead><tbody>"+rows.map(function(r){ return "<tr>"+cols.map(function(c){ return "<td>"+esc(r[c[0]]==null?"":r[c[0]])+"</td>"; }).join("")+"</tr>"; }).join("")+"</tbody></table></div>";
+    }
+    var h1=table([["season","Season"],["team","Team"],["role","Role"],["games","Games"],["goals","Goals"],["assists","Assists"],["notes","Notes"]],prof.daveHistory);
+    var h2=table([["years","Years"],["club","Club"],["team","Team"],["notes","Notes"]],prof.career);
+    function empty(){ return '<p class="profile-empty">Nothing added yet — this section is ready to receive data.</p>'; }
+    return pageHead(esc(pl.name),"Player profile — "+esc(team().name),back)+
+      '<div class="profile-head card"><div><span class="help">Player</span><strong>'+esc(pl.name)+'</strong></div><div><span class="help">Team</span><strong>'+esc(team().name)+"</strong></div></div>"+
+      '<section class="card profile-section" id="history-dave"><h2>History under Dave’s teams</h2>'+(h1||empty())+"</section>"+
+      '<section class="card profile-section" id="history-career"><h2>Overall career history</h2>'+(h2||empty())+"</section>";
+  }
+  function syncHash(){
+    var m=/^#player=(.+)$/.exec(location.hash||"");
+    if(m){ state.profileId=decodeURIComponent(m[1]); db.currentTeamId=DAVE_TEAM; state.modal=null; }
+    else state.profileId=null;
+  }
+  window.addEventListener("hashchange",function(){ syncHash(); render(); });
+
+  /* ---- click / change / key handlers for the new features ---- */
+  function daveClick(act,btn,e){
+    var id=btn.getAttribute("data-id");
+    switch(act){
+      case "profile": e.preventDefault(); state.profileId=id; state.modal=null; try{ history.pushState(null,"","#player="+encodeURIComponent(id)); }catch(x){ location.hash="player="+encodeURIComponent(id); } render(); window.scrollTo(0,0); return true;
+      case "profile-back": e.preventDefault(); state.profileId=null; state.tab="tracking"; try{ history.pushState(null,"",location.pathname+location.search); }catch(x){ location.hash=""; } render(); return true;
+      case "edit-att": if(isDaveTeam()) attForm(btn.getAttribute("data-pid"),btn.getAttribute("data-date")); return true;
+      case "att-clear": (function(){ var d=daveData(), pid=btn.getAttribute("data-pid"), dt=btn.getAttribute("data-date"); var row=(d.training||[]).filter(function(r){ return r.playerId===pid; })[0]; if(row){ row.marks=(row.marks||[]).filter(function(x){ return x.date!==dt; }); recalcRow(row); rebuildDaveAttendance(); saveDomain("training"); } state.modal=null; toast("Saved ✓"); })(); return true;
+      case "att-add-session": sessionForm(null); return true;
+      case "edit-session": sessionForm(btn.getAttribute("data-date")); return true;
+      case "edit-save": saveDomain(btn.getAttribute("data-dom")); render(); toast("Saved ✓"); return true;
+      case "edit-export": exportEdits(); return true;
+      case "edit-import": var inp=document.getElementById("edits-import"); if(inp) inp.click(); return true;
+      case "edit-reset": resetDomain(btn.getAttribute("data-dom")); return true;
+      case "goals-edit-toggle": state.goalsEdit=!state.goalsEdit; render(); return true;
+      case "camp-sort": (function(){ var k=btn.getAttribute("data-key"); if(state.campSort.key===k) state.campSort.dir=-state.campSort.dir; else state.campSort={key:k,dir:1}; render(); })(); return true;
+      case "camp-edit": campForm(+btn.getAttribute("data-i")); return true;
+      case "camp-add": campForm(null); return true;
+      case "camp-del": (function(){ var i=+btn.getAttribute("data-i"), d=daveData(); if(confirm("Delete this round from the Season Campaign? The match stays on the Matches tab.")){ d.campaignMatches.splice(i,1); saveDomain("campaign"); render(); toast("Saved ✓"); } })(); return true;
+      case "camp-totals": totalsForm(); return true;
+    }
+    return false;
+  }
+  function daveChange(e){
+    var el=e.target; if(!el) return false;
+    var act=el.getAttribute&&el.getAttribute("data-act");
+    if(el.id==="edits-import"){ if(el.files&&el.files[0]) importEditsFile(el.files[0]); return true; }
+    if(el.id==="cmt-filter"){ state.cmtFilter=el.value; render(); return true; }
+    if(el.id==="camp-sort-sel"){ var p=el.value.split(":"); state.campSort={key:p[0],dir:+p[1]}; render(); return true; }
+    if(act==="ga"){ setGoalCell(el.getAttribute("data-pid"),el.getAttribute("data-key"),el.getAttribute("data-kind"),el.value); return true; }
+    if(act==="ga-score"){ setScoreFromGoals(el); return true; }
+    return false;
+  }
+  function daveKey(e){
+    if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.getAttribute&&e.target.getAttribute("data-act")==="edit-att"&&e.target.tagName==="TD"){ e.preventDefault(); attForm(e.target.getAttribute("data-pid"),e.target.getAttribute("data-date")); }
+  }
+  document.addEventListener("keydown",daveKey);
+
   window.HCFC_APP={ render:render, get db(){ return db; }, set db(v){ db=v; }, state:state, teamPlayers:teamPlayers, attendanceFor:attendanceFor, buildReport:buildReport, changeInfo:changeInfo };
   restoreDaveSession();
+  syncHash();
   render();
 })();
