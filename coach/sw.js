@@ -1,5 +1,5 @@
 /* Hume City FC Coach — service worker (network-first, offline fallback only). Scope: coach/ */
-var VERSION = "v1";
+var VERSION = "v2";
 var CACHE = "hcfc-coach-" + VERSION;
 var PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
