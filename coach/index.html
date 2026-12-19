@@ -2336,8 +2336,21 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
       return JSON.parse(new TextDecoder().decode(pt));
     });
   }
+  /* Fingerprint of the encrypted vault file that is live right now. A saved login copy in
+     sessionStorage is only reused if it was made from this exact vault, so any vault update
+     makes older saved copies be dropped and the user logs in again to decrypt the latest data. */
+  function vaultFingerprint(){
+    var v=window.HCFC_DAVE_VAULT, s=v&&v.ct?String(v.ct):"";
+    var h1=0x811c9dc5, h2=0x01000193 ^ s.length;
+    for(var i=0;i<s.length;i++){
+      var c=s.charCodeAt(i);
+      h1=Math.imul(h1 ^ c, 0x01000193)>>>0;
+      h2=Math.imul(h2 ^ c, 0x5bd1e995)>>>0;
+    }
+    return "vf1-"+h1.toString(16)+"-"+h2.toString(16)+"-"+s.length;
+  }
   function applyUnlockedDave(payload){
-    try{ sessionStorage.setItem(DAVE_SESS, JSON.stringify(payload)); }catch(e){}
+    try{ var saved=Object.assign({}, payload, {vaultFp: vaultFingerprint()}); sessionStorage.setItem(DAVE_SESS, JSON.stringify(saved)); }catch(e){}
     applyDaveEdits(payload);
     window.HCFC_DAVE_U12 = payload;
     if(typeof HCFC.applyDaveU12==="function") HCFC.applyDaveU12(db);
@@ -2359,6 +2372,10 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
       var raw=sessionStorage.getItem(DAVE_SESS);
       if(!raw) return;
       var payload=JSON.parse(HCFC.migrateRaw(raw));
+      if(payload && payload.vaultFp!==vaultFingerprint()){
+        sessionStorage.removeItem(DAVE_SESS);
+        return;
+      }
       if(payload && payload.players) applyUnlockedDave(payload);
     }catch(e){}
   }
@@ -4093,7 +4110,7 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
     var rows=players.map(function(p){
       var g=p.guardian1||{};
       var med=p.medicalNotes||"";
-      return "<tr><td><strong>"+esc(p.name)+'</strong><br><span class="muted">#'+esc(String(p.squadNo||""))+(p.onMatchGrid===false?" · not on match-day grid":"")+"</span></td>"+
+      return "<tr><td><strong>"+playerLink(p)+'</strong><br><span class="muted">#'+esc(String(p.squadNo||""))+(p.onMatchGrid===false?" · not on match-day grid":"")+"</span></td>"+
         "<td>"+esc(p.dob||"")+"</td>"+
         "<td>"+esc(g.name||"")+(g.contact?"<br>Contact: "+esc(g.contact):"")+"</td>"+
         "<td>"+esc(p.mobile||g.phone||"")+"<br>"+esc(p.email||g.email||"")+"</td>"+
@@ -4160,9 +4177,6 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
     if(e.target && e.target.id==="coach-switch"){
       db.currentCoachId=e.target.value; applyCoachScope(); persist(); render(); return;
     }
-    if(e.target && e.target.getAttribute && e.target.getAttribute("data-act")==="dave-logout"){
-      lockDave(); toast("Logged out of the Under 14 Girls team book."); render(); return;
-    }
     if(e.target && e.target.id==="assess-period"){ state.assessPeriodId=e.target.value; render(); return; }
     if(e.target && e.target.id==="assess-player"){ state.assessPlayerId=e.target.value; render(); return; }
     if(e.target && e.target.id==="search"){ state.q=e.target.value; if(e.type==="change") render(); return; }
@@ -4205,6 +4219,7 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
     var act=btn.getAttribute("data-act");
     var id=btn.getAttribute("data-id");
     if(daveClick(act,btn,e)) return;
+    if(act==="dave-logout"){ lockDave(); toast("Logged out of the Under 14 Girls team book."); render(); return; }
     if(act==="tab"){ state.tab=btn.getAttribute("data-tab"); state.modal=null; if(state.profileId||state.pastId){ state.profileId=null; state.pastId=null; try{ history.replaceState(null,"",location.pathname+location.search); }catch(x){} } render(); }
     else if(act==="duty-autofill"){ dutyAutofill(false); render(); toast("Parent-role rotation filled for this team’s match days."); }
     else if(act==="duty-clear"){ if(confirm("Clear the food, ref, POTM and parent-role roster for this team?")){ db.duties=(db.duties||[]).filter(function(x){ return x.teamId!==teamId(); }); db.duties.push({teamId:teamId(),week:"cleared",captainId:"",fruitId:"",foodId:"",refId:"",potmId:"",notes:""}); persist(); render(); } }
@@ -5032,10 +5047,10 @@ window.HCFC_DAVE_VAULT = {"v":1,"kdf":"PBKDF2","hash":"SHA-256","iter":150000,"s
     function empty(){ return '<p class="profile-empty">Nothing added yet — this section is ready to receive data.</p>'; }
     return pageHead(esc(pl.name),"Player profile — "+esc(team().name),back)+
       '<div class="profile-head card"><div><span class="help">Player</span><strong>'+esc(pl.name)+'</strong></div><div><span class="help">Team</span><strong>'+esc(team().name)+"</strong></div></div>"+
-      '<section class="card profile-section" id="history-dave"><h2>History under Dave’s teams</h2>'+(h1||empty())+"</section>"+
-      '<section class="card profile-section" id="history-career"><h2>Overall career history</h2>'+(h2||empty())+"</section>"+
+      '<section class="card profile-section" id="profile-fitness"><h2>Fitness &amp; ball skills</h2>'+profileFitnessHTML(pl)+"</section>"+
       '<section class="card profile-section" id="profile-career"><h2>Career history</h2>'+careerHistoryHTML(pl)+"</section>"+
-      '<section class="card profile-section" id="profile-fitness"><h2>Fitness &amp; ball skills</h2>'+profileFitnessHTML(pl)+"</section>";
+      '<section class="card profile-section" id="history-dave"><h2>History under Dave’s teams</h2>'+(h1||empty())+"</section>"+
+      (h2?'<section class="card profile-section" id="history-career"><h2>Overall career history</h2>'+h2+"</section>":"");
   }
   function syncHash(){
     var m=/^#player=(.+)$/.exec(location.hash||"");
