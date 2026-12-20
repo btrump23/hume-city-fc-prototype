@@ -56,6 +56,7 @@
   }
   function changeInfo(prev, curr, lowerIsBetter){
     if(prev==null||curr==null||prev===""||curr===""||Number(prev)===0) return null;
+    if(isNaN(Number(prev))||isNaN(Number(curr))) return null;
     var p=Number(prev), c=Number(curr);
     var pct=((c-p)/Math.abs(p))*100;
     var improved=lowerIsBetter ? c<p : c>p;
@@ -857,7 +858,7 @@
       '<button class="btn btn-outline btn-small" data-act="print-team-fitness">Print team fitness report</button>'+
       '<button class="btn btn-ghost btn-small" data-act="mailto-team-fitness">Email draft (whole team)</button>';
     var body=view==="entry"?viewAssessEntry(shown,periods,pid):view==="card"?viewAssessCard(pid):viewAssessGrid(players,periods,shown);
-    return pageHead("Fitness tests & assessment",(isDaveTeam()?"Quarterly battery, squad rankings and report cards. Each cell shows the result, then the ranking. Results are real, copied from the printed report cards, and only for players whose cards have been supplied. Green ▲ improved, red ▼ dropped.":"Quarterly battery, squad rankings and report cards. Sample data only. Green ▲ improved, red ▼ dropped."), actions)+
+    return pageHead("Fitness tests & assessment",(isDaveTeam()?"Quarterly battery, squad rankings and report cards. Each cell shows the result, then the ranking. Results are real, copied from the printed fitness scorecards and report cards, and only for players whose results have been supplied. Green ▲ improved, red ▼ dropped.":"Quarterly battery, squad rankings and report cards. Sample data only. Green ▲ improved, red ▼ dropped."), actions)+
       tabs+body+
       '<p class="help">CF = result carried forward from the previous period (for example if a player was injured). Rankings are calculated within this team only. This is a prototype, not official club records.</p>';
   }
@@ -1073,7 +1074,7 @@
       }).join("");
       return "<tr><td><strong>"+playerLink(p)+"</strong></td>"+cells+"</tr>";
     }).join("");
-    var note='<p class="note"><strong>Real results, not sample data.</strong> Copied as printed from the Hume City FC report cards (OneDrive, Documents / HumeCityFC). Each cell shows the period, the result, then the squad ranking in brackets. Results are in '+
+    var note='<p class="note"><strong>Real results, not sample data.</strong> Copied as printed from Dave’s 2026 Under 12 Girls fitness scorecards (Interim and Mid Season) and Chloe Trump-Crisp’s two report cards. Each cell shows the period, the result, then the squad ranking in brackets. Interim (Q1) rankings are as printed on the scorecard; the Mid Season (Q2) scorecard has no rankings, so Q2 rankings are calculated from the results. Ball-skill results and report cards were supplied for Chloe only. “fail only N” means the player completed only N of the 20 push-ups. Mira Adas’s Interim push-ups result is written as “Estimate 32” on the scorecard. Results are in '+
       (withData.length?withData.map(function(p){ return esc(p.name); }).join(", "):"no one yet")+". "+
       (without.length?"<strong>No results supplied yet for:</strong> "+without.map(function(p){ return esc(p.name); }).join(", ")+". ":"")+
       "Previous (Oct–Dec 2025): no results have been supplied for any player. To add or change results use Assessment → Enter results.</p>";
@@ -1096,7 +1097,7 @@
           if(!hasResult(r)) return "<td>—</td>";
           var rk=maps[per.id].perTest[t.id]?maps[per.id].perTest[t.id][pl.id]:null;
           prevV=last; last=r.value;
-          return "<td><strong>"+esc(r.value)+"</strong> "+esc(t.unit||"")+(rk?' <span class="help">ranked '+esc(nth(rk))+"</span>":"")+(r.carriedForward?' <span class="badge" title="Carried forward from the previous period (injured)">CF</span>':"")+"</td>";
+          return "<td><strong>"+esc(r.value)+"</strong> "+(!isNaN(Number(r.value))?esc(t.unit||""):"")+(rk?' <span class="help">ranked '+esc(nth(rk))+"</span>":"")+(r.carriedForward?' <span class="badge" title="Carried forward from the previous period (injured)">CF</span>':"")+"</td>";
         }).join("");
         var chg=(periods.length>1&&prevV!=null)?chgMark(changeInfo(prevV,last,t.lowerIsBetter)):"";
         return "<tr><td>"+esc(t.name)+"</td>"+cells+"<td>"+esc(t.target||"")+(t.unit&&t.target&&/^\d+$/.test(String(t.target))?" "+esc(t.unit):"")+"</td><td>"+(chg||"—")+"</td></tr>";
@@ -1111,7 +1112,7 @@
       return "<h3>"+esc(per.name)+' report card <span class="help">'+esc(periodDateLabel(per))+" · overall "+esc(rec.overallRating||"")+"</span></h3><ul>"+
         line("attendance","Attendance")+line("fitness","Fitness")+line("ballSkills","Ball skills")+line("gameDay","Game day impact")+line("attitude","Attitude / behaviour")+line("parents","Parents")+"</ul>"+(rec.notes?'<p class="help">Note on the card: '+esc(rec.notes)+"</p>":"");
     }).join("");
-    return '<p class="help">Real results, copied as printed from the Hume City FC report cards. Rankings are the squad rankings printed on the cards.</p>'+table+cards;
+    return '<p class="help">Real results, copied as printed from Dave’s 2026 Under 12 Girls fitness scorecards and the Hume City FC report cards. Interim (Q1) rankings are the squad rankings printed on the scorecard; the Mid Season (Q2) scorecard has no rankings, so Q2 rankings are calculated from the results.</p>'+table+cards;
   }
 
   function viewFitness(){
